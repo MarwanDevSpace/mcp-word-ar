@@ -11,7 +11,7 @@
 [![Author](https://img.shields.io/badge/Author-MarwanDevSpace-orange.svg)](https://github.com/MarwanDevSpace)
 [![mcp-arabic-ms-word MCP server](https://glama.ai/mcp/servers/MarwanDevSpace/mcp-arabic-ms-word/badges/score.svg)](https://glama.ai/mcp/servers/MarwanDevSpace/mcp-arabic-ms-word)
 
-**خادم بروتوكول MCP المتقدم (WordMasterAgent) المتخصص في إنشاء وتنسيق وحقن وفحص وإصلاح نصوص وتفكيك شفرات XML لمستندات Microsoft Word بدعم كامل ودقيق للغة العربية والاتجاه من اليمين إلى اليسار (RTL)، مع نظام جراحة OpenXML وضبط BiDi، وفحص الصفحات الصوري (Pages/)، وبروتوكول نظافة مساحة العمل.**
+**خادم بروتوكول MCP المتقدم (WordMasterAgent) المتخصص في إنشاء وتنسيق وحقن وفحص وإصلاح نصوص وتفكيك شفرات XML لمستندات Microsoft Word بدعم كامل ودقيق للغة العربية والاتجاه من اليمين إلى اليسار (RTL)، مزود بنظام RAG للتفكير المنطقي، وجراحة OpenXML وضبط BiDi، وفحص الصفحات الصوري (Pages/)، وبروتوكول نظافة مساحة العمل.**
 
 </div>
 
@@ -21,6 +21,7 @@
 
 - [العربية (Arabic)](#-العربية)
   - [المميزات الرئيسية](#-المميزات-الرئيسية)
+  - [نظام التفكير المنطقي RAG واستدعاء المقاصد الذكية](#-نظام-التفكير-المنطقي-rag-واستدعاء-المقاصد-الذكية)
   - [حل معضلة انحراف العناوين (BiDi OpenXML Surgery)](#-حل-معضلة-انحراف-العناوين-bidi-openxml-surgery)
   - [المعاينة الصورية للصفحات ونظافة المجلد (Pages/)](#-المعاينة-الصورية-للصفحات-ونظافة-المجلد-pages)
   - [فهرس الأدوات المتاحة (15 Tools)](#-فهرس-الأدوات-المتاحة-15-tools)
@@ -37,20 +38,33 @@
 
 ### 🚀 المميزات الرئيسية
 
-1. **جراحة OpenXML وإصلاح انحراف العناوين والنصوص (`BiDi OpenXML Surgery`)**:
+1. **نظام التفكير المنطقي واسترجاع المعرفة التوليدي (`RAG Knowledge & Intent Engine`)**:
+   - استرجاع دلالي لأنماط المستندات (خطاب رسمي، بحث أكاديمي، تقرير تنفيذي، عقد قانوني، دليل سياسات، محضر اجتماع).
+   - استنتاج الهيكل المناسب، تدرج العناوين، توزيع الجداول، وحساب معامل الثقة وخطوات التفكير المنطقي.
+2. **جراحة OpenXML وإصلاح انحراف العناوين والنصوص (`BiDi OpenXML Surgery`)**:
    - القضاء التام على انحراف العناوين نحو اليسار بفضل ضبط خصائص الفقرة `<w:jc w:val="right"/>` ومنع تضارب `<w:bidi/>`.
    - منع انفصال العناوين المعلقة عن متونها في نهايات الصفحات (`w:keepNext`).
    - حماية الآيات القرآنية والأحاديث الشريفة من الانشطار عبر فواصل الصفحات (`w:keepLines`).
    - ضبط محاذاة المتون العربية بهوامش متطابقة (`w:bidi` + `w:jc="both"`).
-2. **نظام المعاينة الصورية للصفحات (`Pages/` Directory)**:
+3. **نظام المعاينة الصورية للصفحات (`Pages/` Directory)**:
    - تحويل المستند إلى PDF وتوليد صور عالية الدقة (150/300 DPI) لكل صفحة داخل مجلد فرعي نظيف ومستقل باسم **`Pages/`**.
    - فحص وكشف العيوب البصرية (العناوين المعلقة، الفراغات الزائدة، توازن الأسطر).
-3. **بروتوكول نظافة مساحة العمل (Clean Workspace Protocol)**:
+4. **بروتوكول نظافة مساحة العمل (Clean Workspace Protocol)**:
    - عدم إنشاء أي ملفات بايثون أو سكربتات مبعثرة في مجلد المستخدم الأساسي، وحصر مخرجات العمل في المستند الأصلي وملف PDF ومجلد `Pages/`.
-4. **دعم كامل للتيبوغرافيا وإصلاح النصوص العربية**:
+5. **دعم كامل للتيبوغرافيا وإصلاح النصوص العربية**:
    - تصحيح الأقواس المقلوبة، توحيد الأرقام (شرقية/غربية)، وتنسيق همزات الألف والياء.
-5. **أتمتة ذكية دون الحاجة لأوامر نصية (`Zero Slash-Commands`)**:
-   - محرك تحليل المقاصد (`resolve_and_execute_document_intent`) يفهم طلباتك النصية العادية ويقوم بتوليد وتصحيح المستند تلقائياً.
+6. **أتمتة ذكية دون الحاجة لأوامر نصية (`Zero Slash-Commands`)**:
+   - محرك تحليل المقاصد (`resolve_and_execute_document_intent`) يفهم طلباتك النصية العادية ويقوم بتوليد وتصحيح المستند تلقائياً استناداً للـ RAG.
+
+---
+
+### 🧠 نظام التفكير المنطقي RAG واستدعاء المقاصد الذكية
+
+يحتوي السيرفر على محرك معرفي RAG داخلي يقوم بتفسير وصف المستخدم وتحويله إلى خطة توليد هندسية دقيقة:
+- **تحديد النمط المعماري (Archetype)**: مطابقة الطلب مع أنماط الوثائق المعتمدة.
+- **اختيار الخط والألوان**: ضبط الخطوط العربية (`Amiri` للخطابات، `Traditional Arabic` للأبحاث، `Cairo` للتقارير) ودرجات الألوان الرسمية (`#003366`, `#1F4E78`).
+- **بناء الأقسام والجداول والترقيم**: إنشاء الهيكل الكامل تلقائياً مع تذييل الصفحات الديناميكي.
+- **جراحة BiDi التلقائية**: تطبيق مسار الجراحة فوراً لضمان خلو المستند من أي انحراف.
 
 ---
 
@@ -70,9 +84,9 @@
 
 | اسم الأداة | الوصف والتطبيق |
 |---|---|
+| `resolve_and_execute_document_intent` | توليد مستند كامل مبني على نظام RAG للتفكير المنطقي من خلال الوصف العادي. |
 | `enforce_arabic_bidi_and_typography` | جراحة OpenXML وضبط محاذاة العناوين لليمين ومنع انشطار الآيات وحماية المتون وتوليد الترقيم. |
 | `audit_and_render_document_pages` | تحويل المستند لصور عالية الدقة داخل مجلد `Pages/` وفحص العيوب البصرية والهيكلية. |
-| `resolve_and_execute_document_intent` | إنشاء وتنسيق مستند وورد عربي كامل خطوة واحدة من خلال الوصف النصي العادي. |
 | `repair_arabic_text_formatting` | فحص وإصلاح عيوب التيبوغرافيا العربية للأقواس المقلوبة والأرقام والألف والياء والمسافات. |
 | `decompress_and_modify_word_xml` | تفكيك أرشيف docx والتعديل الجراحي بالـ Regex على أي ملف XML داخلي (document, styles, numbering). |
 | `create_word_document` | إنشاء مستند `.docx` جديد بتحديد المقاس والبهامش والخط والاتجاه الافتراضي. |
@@ -118,11 +132,12 @@ npx -y mcp-arabic-ms-word@latest
 
 ### Key Features
 
+- **RAG Knowledge & Cognitive Intent Engine**: Semantic archetype retrieval for instant high-precision document synthesis with structured reasoning plans.
 - **BiDi OpenXML Surgery Engine**: Deep OpenXML surgery preventing heading drift, orphan headings (`keepNext`), split verses (`keepLines`), and ensuring clean margin-to-margin body justification.
 - **Visual Page Audit & `Pages/` Workflow**: Automatically renders Word documents to high-resolution page images into an isolated `Pages/` directory with automated layout defect diagnostics.
 - **Clean Workspace Protocol**: Prevents file pollution by keeping all scratch files internal and delivering pristine `.docx`, `.pdf`, and `Pages/` artifacts.
 - **Arabic Text Repair Engine**: Automatic correction of inverted brackets in RTL text, digit standardization (Eastern/Western), whitespace trimming, and Alef/Yeh normalization.
-- **WordMasterAgent Architecture**: Orchestrates 15 specialized MCP tools across 6 master skills.
+- **Universal WordMasterAgent Architecture**: Governed by [`AGENTS.md`](AGENTS.md) orchestrating 15 specialized MCP tools across 7 master skills.
 
 ---
 

@@ -4,6 +4,9 @@ node_modules/
 # Output & Build
 *.tgz
 *.log
+*.pdf
+*.docx
+Pages/
 
 # Temporary docx lock files
 ~$*.docx

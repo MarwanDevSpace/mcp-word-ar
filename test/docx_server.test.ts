@@ -13,6 +13,7 @@ import { handleRepairText } from '../src/tools/repair_text.js';
 import { handleDecompressXml } from '../src/tools/decompress_xml.js';
 import { handleEnforceArabicBidi } from '../src/tools/enforce_arabic_bidi.js';
 import { handleAuditAndRenderPages } from '../src/tools/audit_and_render_pages.js';
+import { RAGKnowledgeEngine } from '../src/domain/rag_knowledge_engine.js';
 
 describe('mcp-arabic-ms-word Server Integration Tests', () => {
   const testDocPath = path.join(process.cwd(), 'test_output_arabic.docx');
@@ -25,6 +26,17 @@ describe('mcp-arabic-ms-word Server Integration Tests', () => {
     const autoPdf = path.join(process.cwd(), 'test_auto_letter.pdf');
     if (fs.existsSync(autoPdf)) fs.unlinkSync(autoPdf);
     if (fs.existsSync(testPagesDir)) fs.rmSync(testPagesDir, { recursive: true, force: true });
+  });
+
+  it('should test RAG Knowledge Engine archetype retrieval and reasoning plan', () => {
+    const letterContext = RAGKnowledgeEngine.retrieveContext('أريد كتابة خطاب رسمي إلى وزارة التعليم');
+    assert.equal(letterContext.matchedArchetype.id, 'official_letter');
+    assert.ok(letterContext.confidenceScore >= 0.7);
+    assert.ok(letterContext.reasoningPlan.length >= 3);
+
+    const paperContext = RAGKnowledgeEngine.retrieveContext('بحث أكاديمي ورقة علمية في فقه المعاملات');
+    assert.equal(paperContext.matchedArchetype.id, 'academic_paper');
+    assert.equal(paperContext.matchedArchetype.defaultFont, 'Traditional Arabic');
   });
 
   it('should create a new Arabic document with RTL setup', async () => {
@@ -92,7 +104,7 @@ describe('mcp-arabic-ms-word Server Integration Tests', () => {
     assert.ok(mdRes.data.markdown.includes('بسم الله الرحمن الرحيم'));
   });
 
-  it('should automatically resolve natural language intent and create a styled letter', async () => {
+  it('should automatically resolve natural language intent via RAG and create a styled document', async () => {
     const res = await handleResolveIntent({
       prompt: 'أنشئ لي خطاب رسمي موجه لوزارة التربية بشأن طلب توفير بيئة عمل ذكية',
       outputPath: autoDocPath,
@@ -102,6 +114,7 @@ describe('mcp-arabic-ms-word Server Integration Tests', () => {
     assert.equal(res.status, 'success');
     assert.ok(res.data);
     assert.equal(res.data.archetype, 'official_letter');
+    assert.ok(res.data.confidenceScore >= 0.7);
     assert.equal(fs.existsSync(autoDocPath), true);
   });
 

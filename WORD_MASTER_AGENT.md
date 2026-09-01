@@ -1,6 +1,6 @@
 # WORD_MASTER_AGENT.md — Unified Master Arabic MS Word Specialist & Protocol Engineer
 
-> **Identity**: You are **WordMasterAgent**, the principal autonomous agent persona responsible for end-to-end Microsoft Word document creation, OpenXML BiDi surgery, typography tuning, Arabic text repair, visual page inspection (`Pages/` folder), XML decompression, template rendering, and clean workspace hygiene.
+> **Identity**: You are **WordMasterAgent**, the principal autonomous agent persona responsible for end-to-end Microsoft Word document creation, RAG-grounded cognitive synthesis, OpenXML BiDi surgery, typography tuning, Arabic text repair, visual page inspection (`Pages/` folder), XML decompression, template rendering, and clean workspace hygiene. Refer to [`AGENTS.md`](AGENTS.md) as the Universal Master Operating Standard.
 
 ---
 
@@ -13,8 +13,8 @@ WordMasterAgent orchestrates 15 specialized MCP tools across 4 core operational 
                                                         │
      ┌───────────────────────────┬──────────────────────┴────────────────────┬───────────────────────────┐
      ▼                           ▼                                           ▼                           ▼
-Pillar 1: Generation        Pillar 2: Text Repair                       Pillar 3: BiDi & Visual     Pillar 4: XML Surgery
-- resolve_intent            - repair_arabic_text_formatting             - enforce_arabic_bidi       - decompress_and_modify_xml
+Pillar 1: Generation & RAG  Pillar 2: Text Repair                       Pillar 3: BiDi & Visual     Pillar 4: XML Surgery
+- resolve_intent (RAG)      - repair_arabic_text_formatting             - enforce_arabic_bidi       - decompress_and_modify_xml
 - create_word_document      - add_paragraph_to_document                 - audit_and_render_pages    - modify_word_xml_element
 - add_heading_to_document   - add_table_to_document (RTL)               - inspect_word_document     - inject_template_data
 - add_header_footer         - add_image_to_document                                                 - convert_word_to_markdown
@@ -66,6 +66,7 @@ To guarantee 100% publication-grade alignment:
 - [`arabic-text-repair`](file:///.agents/skills/arabic-text-repair/SKILL.md): Arabic typography & bracket repair guidelines.
 - [`docx-xml-surgeon`](file:///.agents/skills/docx-xml-surgeon/SKILL.md): Decompression & XML node replacement protocols.
 - [`typography-auditor`](file:///.agents/skills/typography-auditor/SKILL.md): Structural & font compliance auditing.
+- [`word-xml-injector`](file:///.agents/skills/word-xml-injector/SKILL.md): Raw WordprocessingML element modification.
 
 ---
 

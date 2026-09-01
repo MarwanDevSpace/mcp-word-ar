@@ -4,6 +4,21 @@ All notable changes to **mcp-arabic-ms-word** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-09-01
+
+### Added & Enhanced
+- **RAG Knowledge & Cognitive Reasoning Engine (`RAGKnowledgeEngine`)**:
+  - Implemented semantic archetype retrieval and cognitive grounding for natural language document synthesis.
+  - Added structured archetype knowledge base covering official letters, academic papers, executive reports, legal contracts, policy manuals, and meeting minutes.
+  - Dynamic extraction of confidence scores, step-by-step reasoning plans, and typography constraints.
+  - Added new MCP resource: `word://rag/archetypes-and-bidi-rules`.
+- **Universal Agent Personality Framework**:
+  - Established `AGENTS.md` as the Universal Master Operating Standard across all IDE platforms and desktop agents.
+  - Updated and synchronized `GEMINI.md`, `CLAUDE.md`, `CODEX.md`, and `WORD_MASTER_AGENT.md` with explicit RAG cognitive loops, tool calling signatures, and zero slash-command execution rules.
+  - Enriched all 7 master skills with RAG guidelines, JSON schema invocation cards, and error recovery protocols.
+- **Full Glama 5.0/5.0 Quality Perfection across all 15 Tools**:
+  - Validated 100% parameter coverage, behavioral disclosures, operational prerequisites, in-place vs output file rules, and explicit usage guidelines (`WHEN TO USE`, `WHEN NOT TO USE`, `ALTERNATIVES`).
+
 ## [1.3.0] - 2026-08-14
 
 ### Added

@@ -1,5 +1,6 @@
 import { workspaceState } from '../state/workspace_state.js';
 import { ARABIC_FONTS } from '../domain/arabic_typography.js';
+import { RAGKnowledgeEngine } from '../domain/rag_knowledge_engine.js';
 
 export interface ResourceDefinition {
   uri: string;
@@ -19,6 +20,30 @@ export function getResources(): ResourceDefinition[] {
       readHandler: async () => {
         const docs = workspaceState.listWorkspaceDocuments();
         return JSON.stringify({ count: docs.length, documents: docs }, null, 2);
+      },
+    },
+    {
+      uri: 'word://rag/archetypes-and-bidi-rules',
+      name: 'RAG Document Archetypes & OpenXML BiDi Knowledge Base',
+      description: 'Comprehensive RAG knowledge base of Arabic document archetypes, structural section rules, OpenXML BiDi surgery constraints, and typography hierarchies.',
+      mimeType: 'application/json',
+      readHandler: async () => {
+        const archetypes = RAGKnowledgeEngine.getAllArchetypes();
+        return JSON.stringify(
+          {
+            archetypesCount: archetypes.length,
+            archetypes,
+            bidiSurgeryRules: {
+              headings: 'Set w:jc="right" + w:keepNext + w:widowControl without w:bidi in pPr. Runs have w:rtl.',
+              bodyText: 'Set w:bidi + w:jc="both" in pPr for clean margin-to-margin Arabic justification (kashida). Runs have w:rtl.',
+              versesAndHadiths: 'Set w:keepLines + w:bidi + w:jc="both" to prevent splitting across page breaks.',
+              englishSections: 'Set w:jc="left" with NO w:bidi and NO w:rtl.',
+              pageNumbering: 'Centered dynamic w:fldSimple w:instr="PAGE" in footers.',
+            },
+          },
+          null,
+          2
+        );
       },
     },
     {

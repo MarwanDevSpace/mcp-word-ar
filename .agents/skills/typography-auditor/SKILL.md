@@ -5,23 +5,48 @@ description: Skill for auditing existing Word documents for Arabic typography co
 
 # Arabic Typography Auditor Skill
 
-This skill provides diagnostic patterns for auditing Word documents.
+This skill provides diagnostic criteria, inspection workflows, and compliance reporting for Arabic Microsoft Word documents.
 
-## Audit Checklist
+---
 
-1. **RTL Compliance**:
-   - Verify `w:rtl` / `w:bidi` attributes on paragraphs.
-   - Verify `w:bidiVisual` or `visuallyRightToLeft` on tables.
-2. **Font Consistency**:
-   - Check if Arabic fonts (`Amiri`, `Traditional Arabic`, `Cairo`, `Sakkal Majalla`) are consistently applied.
-   - Ensure fallback fonts (`Arial`, `Calibri`) are configured for numbers and mixed LTR segments.
-3. **Line Spacing & Alignment**:
-   - Confirm line spacing multiplier is at least 1.25x for Arabic diacritics.
-   - Verify formal paragraphs use `justify` or `kashida` (`distribute`).
-4. **Header & Footer Setup**:
-   - Ensure Arabic page numbering (`صفحة X من Y`) is centered or right-aligned.
+## 1. Compliance Audit Checklist
 
-## Audit Execution Flow
-1. Run `inspect_word_document` on target `.docx`.
-2. Run `convert_word_to_markdown` to check textual flow.
-3. Generate audit summary report with actionable improvement recommendations.
+1. **RTL Direction & BiDi Compliance**:
+   - Check if `<w:bidi/>` and `<w:rtl/>` are active on Arabic paragraphs.
+   - Confirm headings do NOT suffer from leftward drift (no `<w:bidi/>` in heading `pPr` with `<w:jc w:val="right"/>`).
+   - Confirm tables use `visuallyRightToLeft` (`w:bidiVisual`).
+2. **Font Hierarchy & Palette**:
+   - Confirm primary fonts (`Amiri`, `Traditional Arabic`, `Cairo`, `Sakkal Majalla`) match document archetype.
+   - Verify fallback fonts (`Arial`, `Calibri`) for Latin numerals and English sections.
+3. **Line Spacing & Kashida Justification**:
+   - Confirm line spacing is at least 1.25x (276 twentieths of a point) to prevent diacritic clipping.
+   - Verify body paragraphs use `justify` or `kashida` (`distribute`).
+4. **Verse & Hadith Protection**:
+   - Ensure religious citations are protected by `<w:keepLines/>` against page break splits.
+5. **Dynamic Page Numbering**:
+   - Check if footers include dynamic `<w:fldSimple w:instr="PAGE"/>` fields.
+
+---
+
+## 2. Audit Execution Flow
+
+```json
+{
+  "tool": "inspect_word_document",
+  "arguments": {
+    "filePath": "path/to/document.docx"
+  }
+}
+```
+
+Followed by visual rendering for visual inspection:
+```json
+{
+  "tool": "audit_and_render_document_pages",
+  "arguments": {
+    "document_path": "path/to/document.docx",
+    "output_folder_name": "Pages",
+    "detect_layout_defects": true
+  }
+}
+```

@@ -9,6 +9,9 @@ export interface AutomatedIntentRequest {
 export interface AutomatedIntentResult {
     outputPath: string;
     archetype: string;
+    archetypeNameAr: string;
+    confidenceScore: number;
+    reasoningPlan: string[];
     elementsCreated: string[];
 }
 export declare function resolveAndExecuteIntent(request: AutomatedIntentRequest): Promise<AutomatedIntentResult>;

@@ -4,6 +4,15 @@ All notable changes to **mcp-arabic-ms-word** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] - 2026-09-01
+
+### Unified & Enhanced
+- **Consolidated Master Agent Architecture**:
+  - Unified all agent personality files into **`WORD_MASTER_AGENT.md`** as the single master guide.
+  - Implemented automatic **`AGENTS.md`** replication protocol into active user workspace directories.
+  - Re-instated and integrated the **`assets/` image management & research engine** for web-sourced diagrams and document figures.
+  - Cleaned repository by removing redundant agent files (`GEMINI.md`, `CLAUDE.md`, `CODEX.md`).
+
 ## [1.3.1] - 2026-09-01
 
 ### Added & Enhanced

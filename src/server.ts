@@ -34,7 +34,7 @@ export function createWordMcpServer(): Server {
   const server = new Server(
     {
       name: 'mcp-arabic-ms-word',
-      version: '1.3.1',
+      version: '1.3.2',
     },
     {
       capabilities: {

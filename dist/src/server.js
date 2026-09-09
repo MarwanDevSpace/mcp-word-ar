@@ -24,7 +24,7 @@ const logger_js_1 = require("./core/logger.js");
 function createWordMcpServer() {
     const server = new index_js_1.Server({
         name: 'mcp-arabic-ms-word',
-        version: '1.3.1',
+        version: '1.3.2',
     }, {
         capabilities: {
             tools: {},

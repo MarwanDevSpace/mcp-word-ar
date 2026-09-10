@@ -105,7 +105,7 @@
 ### 📦 طريقة التركيب والتشغيل عبر npx
 
 ```bash
-npx -y mcp-arabic-ms-word@latest
+npx -y @marwandevspace/mcp-arabic-ms-word@latest
 ```
 
 ---
@@ -119,7 +119,7 @@ npx -y mcp-arabic-ms-word@latest
       "command": "npx",
       "args": [
         "-y",
-        "mcp-arabic-ms-word@latest"
+        "@marwandevspace/mcp-arabic-ms-word@latest"
       ]
     }
   }

@@ -31,9 +31,23 @@ export class FileOperationError extends McpWordError {
   }
 }
 
-export class XmlManipulationError extends McpWordError {
+export class OoxmlError extends McpWordError {
   constructor(message: string, details?: unknown) {
-    super(message, 'XML_MANIPULATION_FAILED', details);
-    this.name = 'XmlManipulationError';
+    super(message, 'OOXML_ERROR', details);
+    this.name = 'OoxmlError';
+  }
+}
+
+export class TemplateError extends McpWordError {
+  constructor(message: string, details?: unknown) {
+    super(message, 'TEMPLATE_ERROR', details);
+    this.name = 'TemplateError';
+  }
+}
+
+export class RenderError extends McpWordError {
+  constructor(message: string, details?: unknown) {
+    super(message, 'RENDER_ERROR', details);
+    this.name = 'RenderError';
   }
 }

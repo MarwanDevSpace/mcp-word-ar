@@ -1,38 +1,32 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.Logger = void 0;
-const index_js_1 = require("../config/index.js");
-class Logger {
-    static levelPriority = {
-        debug: 1,
-        info: 2,
-        warn: 3,
-        error: 4,
-    };
+import { getConfig } from '../config/index.js';
+const LEVEL_PRIORITY = {
+    debug: 1,
+    info: 2,
+    warn: 3,
+    error: 4,
+};
+export class Logger {
     static shouldLog(level) {
-        const currentLevel = (0, index_js_1.getConfig)().logLevel;
-        return (this.levelPriority[level] ?? 2) >= (this.levelPriority[currentLevel] ?? 2);
+        const currentLevel = getConfig().logLevel;
+        return LEVEL_PRIORITY[level] >= LEVEL_PRIORITY[currentLevel];
+    }
+    static emit(level, message, meta) {
+        if (!this.shouldLog(level))
+            return;
+        const suffix = meta !== undefined ? ` ${JSON.stringify(meta)}` : '';
+        process.stderr.write(`[${level.toUpperCase()}] ${new Date().toISOString()} [mcp-word-ar] ${message}${suffix}\n`);
     }
     static debug(message, meta) {
-        if (this.shouldLog('debug')) {
-            process.stderr.write(`[DEBUG] ${new Date().toISOString()} - ${message}${meta ? ' ' + JSON.stringify(meta) : ''}\n`);
-        }
+        this.emit('debug', message, meta);
     }
     static info(message, meta) {
-        if (this.shouldLog('info')) {
-            process.stderr.write(`[INFO] ${new Date().toISOString()} - ${message}${meta ? ' ' + JSON.stringify(meta) : ''}\n`);
-        }
+        this.emit('info', message, meta);
     }
     static warn(message, meta) {
-        if (this.shouldLog('warn')) {
-            process.stderr.write(`[WARN] ${new Date().toISOString()} - ${message}${meta ? ' ' + JSON.stringify(meta) : ''}\n`);
-        }
+        this.emit('warn', message, meta);
     }
     static error(message, meta) {
-        if (this.shouldLog('error')) {
-            process.stderr.write(`[ERROR] ${new Date().toISOString()} - ${message}${meta ? ' ' + JSON.stringify(meta) : ''}\n`);
-        }
+        this.emit('error', message, meta);
     }
 }
-exports.Logger = Logger;
 //# sourceMappingURL=logger.js.map

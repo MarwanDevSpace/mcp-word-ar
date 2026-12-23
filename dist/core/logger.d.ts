@@ -1,6 +1,6 @@
 export declare class Logger {
-    private static levelPriority;
     private static shouldLog;
+    private static emit;
     static debug(message: string, meta?: unknown): void;
     static info(message: string, meta?: unknown): void;
     static warn(message: string, meta?: unknown): void;

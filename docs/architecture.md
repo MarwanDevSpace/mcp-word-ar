@@ -1,30 +1,31 @@
-# Architecture Blueprint: mcp-arabic-ms-word
+# Architecture Blueprint — `mcp-word-ar` (`v2.0.0`)
 
-## Overview
-`mcp-arabic-ms-word` is a layered Model Context Protocol (MCP) server engineered for high-precision Microsoft Word (.docx) generation, editing, inspection, and XML manipulation with full Arabic RTL typography support.
+## Layered Architecture
 
-## Layered Design
-
-```
-mcp-arabic-ms-word/
+```text
+mcp-word-ar/
+├── Word.md                           # Canonical Master Operating Charter (served via word://master/Word.md)
+├── AGENTS.md                         # Concise workspace adapter referencing Word.md
+├── .agents/skills/                   # 4 Deeply Learned Skills (SKILL.md + references/ + scripts/)
 ├── src/
-│   ├── index.ts                 # CLI & Stdio Transport Process Entrypoint
-│   ├── server.ts                # Server Factory & Capabilities Registration
-│   ├── config/                  # Environment & Config Parsing
-│   ├── core/                    # Error Taxonomy & Stderr Logger
-│   ├── contracts/               # Standard MCP Result Envelopes & Types
-│   ├── domain/                  # Arabic Typography, Docx Builder, XML Engine, Template Engine
-│   ├── security/                # Path Canonicalization & Boundary Enforcement
-│   ├── state/                   # Active Handles & Document Discovery
-│   ├── tools/                   # Isolated Tool Execution Handlers
-│   ├── resources/               # MCP Resource Endpoints
-│   └── prompts/                 # MCP Guided Prompts
+│   ├── index.ts                      # Stdio transport CLI entrypoint (--version, --print-charter)
+│   ├── server.ts                     # McpServer (SDK 1.32.x) factory
+│   ├── config/index.ts               # Environment parsing + package root resolution
+│   ├── core/                         # Error taxonomy, stderr logger, MCP result envelope
+│   ├── security/workspace.ts         # Symlink-safe path boundary, subfolder, and ReDoS guards
+│   ├── design/                       # 6 Editorial Themes, 8 Archetypes, Arabic/Latin typography math
+│   ├── ooxml/                        # ECMA-376 XML utils, DocxPackage, Builder, BiDi Surgeon, Inspector, Split-Run Find/Replace
+│   ├── domain/                       # Arabic Linguistics Repair, Template Engine, Multi-Backend Visual Auditor
+│   ├── tools/                        # 16 tools organized strictly into Stage 1..Stage 6 modules
+│   ├── resources/index.ts            # 6 live MCP Resources
+│   └── prompts/index.ts              # 6 guided MCP Prompts
+└── test/
+    ├── unit/                         # XML ordering, Arabic repair, security, planner
+    ├── integration/                  # Full 6-stage pipeline, in-place edits, Word COM + PyMuPDF QA, Python validator
+    └── contract/                     # MCP InMemoryTransport protocol contract + dist/index.js CLI smoke test
 ```
 
-## Key Components
-
-1. **`ArabicTypography`**: Handles units conversion (points to dxa/half-pts, cm to dxa), font aliases, Eastern Arabic digit conversion (`٠-٩`), and RTL alignment mapping (`distribute` for Kashida).
-2. **`ArabicDocxBuilder`**: High-level typed document builder wrapping the `docx` library. Constructs paragraphs, headings, tables (`w:bidiVisual`), headers/footers, and embedded images.
-3. **`ArabicXmlEngine`**: Zip extractor and fast XML parser/builder for `.docx` files. Inspects internal structure, counts elements, extracts text as Markdown, and performs text replacements in `word/document.xml`.
-4. **`ArabicTemplateEngine`**: Uses `docxtemplater` & `pizzip` to inject JSON data into document template placeholders.
-5. **`WorkspaceSecurity`**: Validates all paths against `WORKSPACE_ROOT` to prevent arbitrary file reading/writing outside project scope.
+## Core Design Principles
+1. **Zero Data Loss on Existing Documents**: Every Stage 3–5 mutation opens the `.docx` archive via `DocxPackage`, mutates targeted XML parts while preserving all existing relationships/media/styles/footnotes, validates well-formedness, and writes back cleanly.
+2. **Single Source of Truth Schemas**: Every tool uses `McpServer.registerTool()` with shared Zod v4 schemas so `inputSchema`, runtime validation, and `outputSchema` can never drift.
+3. **ECMA-376 Strictness**: All `<w:pPr>` and `<w:rPr>` mutations serialize child elements in exact ECMA-376 XSD order and keep `[Content_Types].xml`, `word/_rels/document.xml.rels`, and `<w:sectPr>` synchronized.

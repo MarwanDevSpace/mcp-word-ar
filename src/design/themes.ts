@@ -1,0 +1,388 @@
+import type { PageSizeKey } from '../config/index.js';
+
+export type ThemeId =
+  | 'editorial_classic'
+  | 'academic_islamic'
+  | 'modern_executive'
+  | 'royal_diwani'
+  | 'legal_formal'
+  | 'bilingual_tech';
+
+export interface PageDesignTheme {
+  id: ThemeId;
+  nameAr: string;
+  nameEn: string;
+  description: string;
+  fonts: {
+    arabicHeading: string;
+    arabicBody: string;
+    latinHeading: string;
+    latinBody: string;
+    monospace: string;
+  };
+  colors: {
+    primary: string;      // Headings H1/H2, table headers, cover accent
+    accent: string;       // Subtle borders, callout bar, metadata highlights
+    textBody: string;     // Dark charcoal body text (never harsh pure #000000 for modern polish)
+    textMuted: string;    // Headers, footers, captions, footnotes
+    surfaceLight: string; // Zebra row tint & subtle callout fill
+    surfaceVerse: string; // Dedicated tint for Quranic/Hadith/Editorial callouts
+    borderSubtle: string; // Table grid & subtle divider lines
+  };
+  scalePt: {
+    coverTitle: number;
+    coverSubtitle: number;
+    h1: number;
+    h2: number;
+    h3: number;
+    h4: number;
+    body: number;
+    tableHeader: number;
+    tableCell: number;
+    caption: number;
+    footnote: number;
+    headerFooter: number;
+  };
+  rhythm: {
+    lineSpacingMultiplier: number;
+    paragraphSpaceBeforePt: number;
+    paragraphSpaceAfterPt: number;
+    headingSpaceBeforePt: number;
+    headingSpaceAfterPt: number;
+    firstLineIndentCm: number;
+  };
+  page: {
+    defaultSize: PageSizeKey;
+    marginTopCm: number;
+    marginBottomCm: number;
+    marginLeftCm: number;
+    marginRightCm: number;
+    pageBorderStyle: 'none' | 'single' | 'double' | 'institutional';
+  };
+}
+
+export const DESIGN_THEMES: Record<ThemeId, PageDesignTheme> = {
+  editorial_classic: {
+    id: 'editorial_classic',
+    nameAr: 'التحريري الكلاسيكي الرصين',
+    nameEn: 'Editorial Classic',
+    description: 'Timeless Arabic publication aesthetic with Amiri/Georgia pairing, deep navy hierarchy, and generous margins.',
+    fonts: {
+      arabicHeading: 'Amiri',
+      arabicBody: 'Amiri',
+      latinHeading: 'Georgia',
+      latinBody: 'Georgia',
+      monospace: 'Consolas',
+    },
+    colors: {
+      primary: '1B365D',
+      accent: '8C6D46',
+      textBody: '1F2937',
+      textMuted: '5A6577',
+      surfaceLight: 'F5F7FA',
+      surfaceVerse: 'F8F5EE',
+      borderSubtle: 'D6DCE5',
+    },
+    scalePt: {
+      coverTitle: 28,
+      coverSubtitle: 16,
+      h1: 20,
+      h2: 16,
+      h3: 14,
+      h4: 13,
+      body: 13.5,
+      tableHeader: 12.5,
+      tableCell: 12,
+      caption: 10.5,
+      footnote: 10.5,
+      headerFooter: 10,
+    },
+    rhythm: {
+      lineSpacingMultiplier: 1.35,
+      paragraphSpaceBeforePt: 0,
+      paragraphSpaceAfterPt: 6,
+      headingSpaceBeforePt: 14,
+      headingSpaceAfterPt: 6,
+      firstLineIndentCm: 0,
+    },
+    page: {
+      defaultSize: 'A4',
+      marginTopCm: 2.5,
+      marginBottomCm: 2.5,
+      marginLeftCm: 2.5,
+      marginRightCm: 2.8,
+      pageBorderStyle: 'none',
+    },
+  },
+  academic_islamic: {
+    id: 'academic_islamic',
+    nameAr: 'الأكاديمي والبحثي المحكّم',
+    nameEn: 'Academic & Islamic Research',
+    description: 'Peer-reviewed Arabic thesis & university research layout using Traditional Arabic, emerald-slate palette, verse framing, and formal margins.',
+    fonts: {
+      arabicHeading: 'Traditional Arabic',
+      arabicBody: 'Traditional Arabic',
+      latinHeading: 'Times New Roman',
+      latinBody: 'Times New Roman',
+      monospace: 'Consolas',
+    },
+    colors: {
+      primary: '0F4C3A',
+      accent: '9A7B3E',
+      textBody: '1A1A1A',
+      textMuted: '4B5563',
+      surfaceLight: 'F2F7F5',
+      surfaceVerse: 'F7F5EC',
+      borderSubtle: 'CBD5D0',
+    },
+    scalePt: {
+      coverTitle: 28,
+      coverSubtitle: 18,
+      h1: 22,
+      h2: 18,
+      h3: 16,
+      h4: 15,
+      body: 15,
+      tableHeader: 14,
+      tableCell: 13.5,
+      caption: 12,
+      footnote: 11.5,
+      headerFooter: 11,
+    },
+    rhythm: {
+      lineSpacingMultiplier: 1.3,
+      paragraphSpaceBeforePt: 0,
+      paragraphSpaceAfterPt: 6,
+      headingSpaceBeforePt: 14,
+      headingSpaceAfterPt: 6,
+      firstLineIndentCm: 0.6,
+    },
+    page: {
+      defaultSize: 'A4',
+      marginTopCm: 2.5,
+      marginBottomCm: 2.5,
+      marginLeftCm: 2.5,
+      marginRightCm: 3.0, // Binding margin on right side for RTL thesis
+      pageBorderStyle: 'none',
+    },
+  },
+  modern_executive: {
+    id: 'modern_executive',
+    nameAr: 'التنفيذي العصري للتقارير',
+    nameEn: 'Modern Executive',
+    description: 'Sharp contemporary corporate reporting using Cairo/Segoe UI, crisp executive navy + steel blue accents, and clean scannable grids.',
+    fonts: {
+      arabicHeading: 'Cairo',
+      arabicBody: 'Cairo',
+      latinHeading: 'Segoe UI',
+      latinBody: 'Segoe UI',
+      monospace: 'Cascadia Mono',
+    },
+    colors: {
+      primary: '0F2C59',
+      accent: '2563EB',
+      textBody: '1E293B',
+      textMuted: '64748B',
+      surfaceLight: 'F1F5F9',
+      surfaceVerse: 'EFF6FF',
+      borderSubtle: 'CBD5E1',
+    },
+    scalePt: {
+      coverTitle: 26,
+      coverSubtitle: 14,
+      h1: 18,
+      h2: 14.5,
+      h3: 12.5,
+      h4: 11.5,
+      body: 11.5,
+      tableHeader: 11,
+      tableCell: 10.5,
+      caption: 9.5,
+      footnote: 9.5,
+      headerFooter: 9,
+    },
+    rhythm: {
+      lineSpacingMultiplier: 1.3,
+      paragraphSpaceBeforePt: 0,
+      paragraphSpaceAfterPt: 7,
+      headingSpaceBeforePt: 14,
+      headingSpaceAfterPt: 5,
+      firstLineIndentCm: 0,
+    },
+    page: {
+      defaultSize: 'A4',
+      marginTopCm: 2.2,
+      marginBottomCm: 2.2,
+      marginLeftCm: 2.2,
+      marginRightCm: 2.2,
+      pageBorderStyle: 'none',
+    },
+  },
+  royal_diwani: {
+    id: 'royal_diwani',
+    nameAr: 'الديواني الرسمي للمخاطبات',
+    nameEn: 'Royal Diwani & Official Correspondence',
+    description: 'Dignified ministerial & official khatab style with Sakkal Majalla, deep burgundy-gold restraint, and subtle institutional framing.',
+    fonts: {
+      arabicHeading: 'Sakkal Majalla',
+      arabicBody: 'Sakkal Majalla',
+      latinHeading: 'Calibri',
+      latinBody: 'Calibri',
+      monospace: 'Consolas',
+    },
+    colors: {
+      primary: '5B1A2B',
+      accent: '9E7B3B',
+      textBody: '1C1917',
+      textMuted: '57534E',
+      surfaceLight: 'FAF7F5',
+      surfaceVerse: 'FBF8F1',
+      borderSubtle: 'DDD4C8',
+    },
+    scalePt: {
+      coverTitle: 26,
+      coverSubtitle: 16,
+      h1: 19,
+      h2: 16,
+      h3: 14.5,
+      h4: 14,
+      body: 14.5,
+      tableHeader: 13.5,
+      tableCell: 13,
+      caption: 11,
+      footnote: 11,
+      headerFooter: 10.5,
+    },
+    rhythm: {
+      lineSpacingMultiplier: 1.25,
+      paragraphSpaceBeforePt: 0,
+      paragraphSpaceAfterPt: 6,
+      headingSpaceBeforePt: 12,
+      headingSpaceAfterPt: 5,
+      firstLineIndentCm: 0,
+    },
+    page: {
+      defaultSize: 'A4',
+      marginTopCm: 2.54,
+      marginBottomCm: 2.54,
+      marginLeftCm: 2.54,
+      marginRightCm: 2.54,
+      pageBorderStyle: 'institutional',
+    },
+  },
+  legal_formal: {
+    id: 'legal_formal',
+    nameAr: 'القانوني والعقود الرسمية',
+    nameEn: 'Legal & Contracts',
+    description: 'High-contrast legal authority with Simplified Arabic/Times New Roman, charcoal monochrome discipline, and zero visual distraction.',
+    fonts: {
+      arabicHeading: 'Simplified Arabic',
+      arabicBody: 'Simplified Arabic',
+      latinHeading: 'Times New Roman',
+      latinBody: 'Times New Roman',
+      monospace: 'Consolas',
+    },
+    colors: {
+      primary: '111827',
+      accent: '374151',
+      textBody: '111827',
+      textMuted: '4B5563',
+      surfaceLight: 'F3F4F6',
+      surfaceVerse: 'F9FAFB',
+      borderSubtle: '9CA3AF',
+    },
+    scalePt: {
+      coverTitle: 24,
+      coverSubtitle: 15,
+      h1: 18,
+      h2: 15,
+      h3: 14,
+      h4: 13.5,
+      body: 13.5,
+      tableHeader: 12.5,
+      tableCell: 12,
+      caption: 10.5,
+      footnote: 10.5,
+      headerFooter: 10,
+    },
+    rhythm: {
+      lineSpacingMultiplier: 1.25,
+      paragraphSpaceBeforePt: 0,
+      paragraphSpaceAfterPt: 6,
+      headingSpaceBeforePt: 12,
+      headingSpaceAfterPt: 4,
+      firstLineIndentCm: 0,
+    },
+    page: {
+      defaultSize: 'A4',
+      marginTopCm: 2.54,
+      marginBottomCm: 2.54,
+      marginLeftCm: 2.54,
+      marginRightCm: 2.54,
+      pageBorderStyle: 'single',
+    },
+  },
+  bilingual_tech: {
+    id: 'bilingual_tech',
+    nameAr: 'التقني ثنائي اللغة (عربي / إنجليزي)',
+    nameEn: 'Bilingual Technical & Architecture',
+    description: 'Harmonized Arabic + English specification style using IBM Plex Sans Arabic / Segoe UI with balanced optical x-height and clear code/callout blocks.',
+    fonts: {
+      arabicHeading: 'IBM Plex Sans Arabic',
+      arabicBody: 'IBM Plex Sans Arabic',
+      latinHeading: 'Segoe UI',
+      latinBody: 'Segoe UI',
+      monospace: 'Cascadia Mono',
+    },
+    colors: {
+      primary: '1E3A8A',
+      accent: '0284C7',
+      textBody: '0F172A',
+      textMuted: '475569',
+      surfaceLight: 'F1F5F9',
+      surfaceVerse: 'F0F9FF',
+      borderSubtle: 'CBD5E1',
+    },
+    scalePt: {
+      coverTitle: 25,
+      coverSubtitle: 14,
+      h1: 18,
+      h2: 14.5,
+      h3: 12.5,
+      h4: 11.5,
+      body: 11,
+      tableHeader: 10.5,
+      tableCell: 10,
+      caption: 9.5,
+      footnote: 9,
+      headerFooter: 9,
+    },
+    rhythm: {
+      lineSpacingMultiplier: 1.35,
+      paragraphSpaceBeforePt: 0,
+      paragraphSpaceAfterPt: 6,
+      headingSpaceBeforePt: 14,
+      headingSpaceAfterPt: 5,
+      firstLineIndentCm: 0,
+    },
+    page: {
+      defaultSize: 'A4',
+      marginTopCm: 2.2,
+      marginBottomCm: 2.2,
+      marginLeftCm: 2.2,
+      marginRightCm: 2.2,
+      pageBorderStyle: 'none',
+    },
+  },
+};
+
+export function resolveTheme(themeId?: string): PageDesignTheme {
+  if (themeId && themeId in DESIGN_THEMES) {
+    return DESIGN_THEMES[themeId as ThemeId];
+  }
+  return DESIGN_THEMES.editorial_classic;
+}
+
+export function listThemes(): PageDesignTheme[] {
+  return Object.values(DESIGN_THEMES);
+}

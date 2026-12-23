@@ -1,7 +1,4 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.XmlManipulationError = exports.FileOperationError = exports.SecurityError = exports.ValidationError = exports.McpWordError = void 0;
-class McpWordError extends Error {
+export class McpWordError extends Error {
     code;
     details;
     constructor(message, code = 'INTERNAL_ERROR', details) {
@@ -11,33 +8,40 @@ class McpWordError extends Error {
         this.details = details;
     }
 }
-exports.McpWordError = McpWordError;
-class ValidationError extends McpWordError {
+export class ValidationError extends McpWordError {
     constructor(message, details) {
         super(message, 'INVALID_INPUT', details);
         this.name = 'ValidationError';
     }
 }
-exports.ValidationError = ValidationError;
-class SecurityError extends McpWordError {
+export class SecurityError extends McpWordError {
     constructor(message, details) {
         super(message, 'SECURITY_VIOLATION', details);
         this.name = 'SecurityError';
     }
 }
-exports.SecurityError = SecurityError;
-class FileOperationError extends McpWordError {
+export class FileOperationError extends McpWordError {
     constructor(message, details) {
         super(message, 'FILE_OPERATION_FAILED', details);
         this.name = 'FileOperationError';
     }
 }
-exports.FileOperationError = FileOperationError;
-class XmlManipulationError extends McpWordError {
+export class OoxmlError extends McpWordError {
     constructor(message, details) {
-        super(message, 'XML_MANIPULATION_FAILED', details);
-        this.name = 'XmlManipulationError';
+        super(message, 'OOXML_ERROR', details);
+        this.name = 'OoxmlError';
     }
 }
-exports.XmlManipulationError = XmlManipulationError;
+export class TemplateError extends McpWordError {
+    constructor(message, details) {
+        super(message, 'TEMPLATE_ERROR', details);
+        this.name = 'TemplateError';
+    }
+}
+export class RenderError extends McpWordError {
+    constructor(message, details) {
+        super(message, 'RENDER_ERROR', details);
+        this.name = 'RenderError';
+    }
+}
 //# sourceMappingURL=errors.js.map

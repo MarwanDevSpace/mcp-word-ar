@@ -1,17 +1,19 @@
 # Dependencies
 node_modules/
 
-# Output & Build
+# Build output (never track generated dist in git; built on CI & prepublishOnly)
+dist/
+
+# Logs & packages
 *.tgz
 *.log
+
+# Temporary / generated outputs
 *.pdf
 *.docx
-Pages/
-
-# Temporary docx lock files
 ~$*.docx
-test_output_arabic.docx
-test_auto_letter.docx
+Pages/
+.tmp-test-*/
 
 # System & IDE
 .DS_Store

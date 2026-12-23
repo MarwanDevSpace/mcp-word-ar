@@ -2,5 +2,47 @@
   "$schema": "https://glama.ai/mcp/schemas/server.json",
   "maintainers": [
     "MarwanDevSpace"
+  ],
+  "name": "mcp-word-ar",
+  "version": "2.0.0",
+  "description": "Publication-grade Arabic & bilingual Microsoft Word (.docx) MCP server and deeply learned skill suite: 6-stage sequential pipeline (16 tools), true non-destructive OOXML DOM editing, 6 editorial page themes, ECMA-376 BiDi surgery, Arabic linguistics repair, footnotes, lists, templates, and multi-backend visual page QA.",
+  "author": "MarwanDevSpace",
+  "homepage": "https://github.com/MarwanDevSpace/mcp-word-ar",
+  "repository": "https://github.com/MarwanDevSpace/mcp-word-ar",
+  "license": "MIT",
+  "transport": "stdio",
+  "tools": [
+    { "name": "word_plan_document", "description": "[Stage 1.1] Read-only architectural planner returning archetype, Page Design System theme, section blueprint, and tool workflow." },
+    { "name": "word_inspect_document", "description": "[Stage 1.2] Read-only deep OOXML & typography forensics (page geometry, Complex-Script fonts, tables, footnotes, BiDi health)." },
+    { "name": "word_extract_markdown", "description": "[Stage 1.3] High-fidelity read-only DOCX to Markdown extractor preserving H1-H6, GFM tables, lists, and footnotes." },
+    { "name": "word_create_document", "description": "[Stage 2.1] Creates a pristine ECMA-376 .docx foundation with real page dimensions, theme styles.xml, Arabic numbering.xml, and optional Cover Page." },
+    { "name": "word_compose_document", "description": "[Stage 2.2] Flagship declarative one-pass composer for complete publication-grade Arabic/bilingual documents with BiDi verification." },
+    { "name": "word_append_content", "description": "[Stage 3.1] Non-destructive in-place OOXML appending of structured blocks to any existing .docx file." },
+    { "name": "word_add_table", "description": "[Stage 3.2] Appends publication-grade RTL/LTR tables (w:bidiVisual, w:tblHeader, w:cantSplit, cell padding, captions) in-place." },
+    { "name": "word_add_image", "description": "[Stage 3.3] Embeds raster images (assets/ workflow) with automatic aspect-ratio scaling, alt-text, and keepNext captions." },
+    { "name": "word_configure_chrome", "description": "[Stage 3.4] Configures running headers, footers, localized page numbering, differentFirstPage, diagonal watermarks, and page borders." },
+    { "name": "word_add_footnote", "description": "[Stage 3.5] Inserts genuine OOXML footnotes (word/footnotes.xml) with Word RTL right-aligned separator line fix." },
+    { "name": "word_repair_arabic_text", "description": "[Stage 4.1] Precision Arabic & bilingual linguistics repair (punctuation, spacing, guillemets, BiDi isolates, numerals, safe Alef Maqsura guard)." },
+    { "name": "word_find_replace", "description": "[Stage 4.2] Split-run-aware find-and-replace across document body, headers, footers, and footnotes." },
+    { "name": "word_fill_template", "description": "[Stage 4.3] Populates .docx templates safely with null fallback, optional Arabic text repair, and post-fill BiDi enforcement." },
+    { "name": "word_enforce_bidi", "description": "[Stage 5.1] Spec-compliant ECMA-376 BiDi & typography surgeon preserving XML attributes, canonical pPr/rPr order, and RTL footnote separators." },
+    { "name": "word_xml_surgery", "description": "[Stage 5.2] Safe low-level OOXML archive inspection, validation, dry-run preview, and well-formedness-gated XML surgery." },
+    { "name": "word_audit_and_render", "description": "[Stage 6.1] Multi-backend visual page renderer (Word COM / LibreOffice -> PDF -> PyMuPDF/pdftoppm -> Pages/) and real layout defect forensics gate." }
+  ],
+  "resources": [
+    { "uri": "word://master/Word.md", "name": "Word.md — Master Operating Charter & Binding Link" },
+    { "uri": "word://workspace/documents", "name": "Workspace Word & PDF Documents Catalog" },
+    { "uri": "word://design/themes-and-palettes", "name": "Publication-Grade Arabic Page Design System" },
+    { "uri": "word://design/archetypes", "name": "Arabic & Bilingual Document Archetypes (8 Blueprints)" },
+    { "uri": "word://ooxml/arabic-bidi-spec", "name": "ECMA-376 OpenXML Arabic & BiDi Specification" },
+    { "uri": "word://skills/catalog", "name": "Deeply Learned Skills Catalog (4 Skills)" }
+  ],
+  "prompts": [
+    { "name": "design_arabic_research_paper", "description": "Author a peer-reviewed Arabic academic/Islamic research paper with cover, TOC, footnotes, verse callouts, and Pages/ QA." },
+    { "name": "draft_official_arabic_letter", "description": "Draft a dignified, single-page-balanced official Arabic letter (خطاب رسمي) with Royal Diwani styling." },
+    { "name": "build_executive_arabic_report", "description": "Build a modern executive Arabic KPI report with cover, summary callout, and repeating-header tables." },
+    { "name": "draft_arabic_legal_contract", "description": "Draft a binding Arabic legal contract with numbered clauses, dual signature block, and full pagination." },
+    { "name": "audit_and_repair_arabic_docx", "description": "Forensic inspection, BiDi repair, OOXML validation, and visual page audit for an existing .docx." },
+    { "name": "bilingual_arabic_english_document", "description": "Compose a visually harmonized bilingual Arabic + English specification with isolated LTR blocks." }
   ]
 }

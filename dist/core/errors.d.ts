@@ -12,7 +12,13 @@ export declare class SecurityError extends McpWordError {
 export declare class FileOperationError extends McpWordError {
     constructor(message: string, details?: unknown);
 }
-export declare class XmlManipulationError extends McpWordError {
+export declare class OoxmlError extends McpWordError {
+    constructor(message: string, details?: unknown);
+}
+export declare class TemplateError extends McpWordError {
+    constructor(message: string, details?: unknown);
+}
+export declare class RenderError extends McpWordError {
     constructor(message: string, details?: unknown);
 }
 //# sourceMappingURL=errors.d.ts.map

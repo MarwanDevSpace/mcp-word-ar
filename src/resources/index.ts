@@ -1,118 +1,216 @@
-import { workspaceState } from '../state/workspace_state.js';
-import { ARABIC_FONTS } from '../domain/arabic_typography.js';
-import { RAGKnowledgeEngine } from '../domain/rag_knowledge_engine.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { getConfig, getPackageRoot } from '../config/index.js';
+import { DOCUMENT_ARCHETYPES } from '../design/archetypes.js';
+import { listThemes } from '../design/themes.js';
+import { ARABIC_FONT_REGISTRY, PAGE_SIZES_DXA } from '../design/typography.js';
 
-export interface ResourceDefinition {
-  uri: string;
-  name: string;
-  description: string;
-  mimeType: string;
-  readHandler: () => Promise<string>;
+function scanWorkspaceDocuments(rootDir: string): Array<{ name: string; relativePath: string; sizeBytes: number; modifiedAt: string }> {
+  const results: Array<{ name: string; relativePath: string; sizeBytes: number; modifiedAt: string }> = [];
+  const skipDirs = new Set(['node_modules', 'dist', '.git', '.tmp']);
+
+  const walk = (dir: string, depth: number) => {
+    if (depth > 4 || !fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!skipDirs.has(entry.name) && !entry.name.startsWith('.')) {
+          walk(full, depth + 1);
+        }
+      } else if (entry.isFile() && /\.(docx|pdf)$/i.test(entry.name) && !entry.name.startsWith('~$')) {
+        const stats = fs.statSync(full);
+        results.push({
+          name: entry.name,
+          relativePath: path.relative(rootDir, full).replace(/\\/g, '/'),
+          sizeBytes: stats.size,
+          modifiedAt: stats.mtime.toISOString(),
+        });
+      }
+    }
+  };
+
+  walk(rootDir, 0);
+  return results;
 }
 
-export function getResources(): ResourceDefinition[] {
-  return [
+function loadBundledSkills(): Array<{ name: string; path: string; references: string[]; scripts: string[]; content: string }> {
+  const skillsRoot = path.join(getPackageRoot(), '.agents', 'skills');
+  if (!fs.existsSync(skillsRoot)) return [];
+
+  const skills: Array<{ name: string; path: string; references: string[]; scripts: string[]; content: string }> = [];
+  for (const entry of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const skillDir = path.join(skillsRoot, entry.name);
+    const skillMd = path.join(skillDir, 'SKILL.md');
+    if (!fs.existsSync(skillMd)) continue;
+
+    const refsDir = path.join(skillDir, 'references');
+    const scriptsDir = path.join(skillDir, 'scripts');
+
+    skills.push({
+      name: entry.name,
+      path: `.agents/skills/${entry.name}/SKILL.md`,
+      references: fs.existsSync(refsDir)
+        ? fs.readdirSync(refsDir).map((f) => `.agents/skills/${entry.name}/references/${f}`)
+        : [],
+      scripts: fs.existsSync(scriptsDir)
+        ? fs.readdirSync(scriptsDir).map((f) => `.agents/skills/${entry.name}/scripts/${f}`)
+        : [],
+      content: fs.readFileSync(skillMd, 'utf8'),
+    });
+  }
+  return skills;
+}
+
+export function registerAllWordResources(server: McpServer): void {
+  // 1. Master Charter Word.md
+  server.registerResource(
+    'master-word-charter',
+    'word://master/Word.md',
     {
-      uri: 'word://workspace/documents',
-      name: 'Workspace Word Documents Catalog',
-      description: 'Dynamic JSON listing of all .docx files found within the current workspace directory.',
-      mimeType: 'application/json',
-      readHandler: async () => {
-        const docs = workspaceState.listWorkspaceDocuments();
-        return JSON.stringify({ count: docs.length, documents: docs }, null, 2);
-      },
+      title: 'Word.md — Master Operating Charter & Tool Routing Link',
+      description: 'Authoritative bilingual operating charter (Word.md) unifying all 16 mcp-word-ar tools, page design standards, Arabic/multilingual prose discipline, and visual QA workflow.',
+      mimeType: 'text/markdown',
     },
+    async (uri) => {
+      const charterPath = path.join(getPackageRoot(), 'Word.md');
+      const text = fs.existsSync(charterPath)
+        ? fs.readFileSync(charterPath, 'utf8')
+        : '# Word.md not found in package root.';
+      return {
+        contents: [{ uri: uri.href, mimeType: 'text/markdown', text }],
+      };
+    }
+  );
+
+  // 2. Live Workspace Documents Catalog
+  server.registerResource(
+    'workspace-documents',
+    'word://workspace/documents',
     {
-      uri: 'word://rag/archetypes-and-bidi-rules',
-      name: 'RAG Document Archetypes & OpenXML BiDi Knowledge Base',
-      description: 'Comprehensive RAG knowledge base of Arabic document archetypes, structural section rules, OpenXML BiDi surgery constraints, and typography hierarchies.',
+      title: 'Workspace Word & PDF Documents Catalog',
+      description: 'Live JSON inventory of .docx and .pdf files inside the active WORKSPACE_ROOT.',
       mimeType: 'application/json',
-      readHandler: async () => {
-        const archetypes = RAGKnowledgeEngine.getAllArchetypes();
-        return JSON.stringify(
+    },
+    async (uri) => {
+      const config = getConfig();
+      const docs = scanWorkspaceDocuments(config.workspaceRoot);
+      return {
+        contents: [
           {
-            archetypesCount: archetypes.length,
-            archetypes,
-            bidiSurgeryRules: {
-              headings: 'Set w:jc="right" + w:keepNext + w:widowControl without w:bidi in pPr. Runs have w:rtl.',
-              bodyText: 'Set w:bidi + w:jc="both" in pPr for clean margin-to-margin Arabic justification (kashida). Runs have w:rtl.',
-              versesAndHadiths: 'Set w:keepLines + w:bidi + w:jc="both" to prevent splitting across page breaks.',
-              englishSections: 'Set w:jc="left" with NO w:bidi and NO w:rtl.',
-              pageNumbering: 'Centered dynamic w:fldSimple w:instr="PAGE" in footers.',
+            uri: uri.href,
+            mimeType: 'application/json',
+            text: JSON.stringify(
+              {
+                workspaceRoot: config.workspaceRoot,
+                count: docs.length,
+                documents: docs,
+              },
+              null,
+              2
+            ),
+          },
+        ],
+      };
+    }
+  );
+
+  // 3. Page Design Themes, Fonts & Page Sizes
+  server.registerResource(
+    'design-themes-and-palettes',
+    'word://design/themes-and-palettes',
+    {
+      title: 'Publication-Grade Arabic Page Design System (Themes, Fonts & Geometry)',
+      description: 'All 6 editorial page design themes, curated palettes, Arabic-Latin font pairings, typographic scales, and exact ECMA-376 page dimensions.',
+      mimeType: 'application/json',
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'application/json',
+          text: JSON.stringify(
+            {
+              themes: listThemes(),
+              arabicFonts: ARABIC_FONT_REGISTRY,
+              pageSizes: PAGE_SIZES_DXA,
             },
-          },
-          null,
-          2
-        );
-      },
-    },
+            null,
+            2
+          ),
+        },
+      ],
+    })
+  );
+
+  // 4. Document Archetypes Blueprints
+  server.registerResource(
+    'design-archetypes',
+    'word://design/archetypes',
     {
-      uri: 'word://templates/arabic-standard',
-      name: 'Standard Arabic Document Templates Catalog',
-      description: 'Pre-configured layout templates for Arabic official letters, administrative reports, and academic research papers.',
+      title: 'Arabic & Bilingual Document Archetypes (8 Blueprints)',
+      description: 'Structural blueprints, writing registers, margin conventions, and section hierarchies for 8 Arabic & bilingual document genres.',
       mimeType: 'application/json',
-      readHandler: async () => {
-        return JSON.stringify(
-          {
-            templates: [
-              {
-                id: 'arabic-official-letter',
-                name: 'خطاب رسمي (Official Khatab)',
-                font: ARABIC_FONTS.AMIRI,
-                pageSize: 'A4',
-                marginsCm: 2.54,
-                placeholders: ['date', 'recipient', 'subject', 'salutation', 'body', 'signoff', 'senderName', 'title'],
-              },
-              {
-                id: 'arabic-executive-report',
-                name: 'تقرير إداري (Executive Report)',
-                font: ARABIC_FONTS.TRADITIONAL_ARABIC,
-                pageSize: 'A4',
-                marginsCm: 2.54,
-                placeholders: ['reportTitle', 'subtitle', 'author', 'date', 'executiveSummary', 'kpiTable', 'recommendations'],
-              },
-              {
-                id: 'arabic-academic-paper',
-                name: 'ورقة بحثية أكاديمية (Academic Paper)',
-                font: ARABIC_FONTS.SAKKAL_MAJALLA,
-                pageSize: 'A4',
-                marginsCm: 2.54,
-                placeholders: ['paperTitle', 'authors', 'abstract', 'keywords', 'introduction', 'methodology', 'references'],
-              },
-            ],
-          },
-          null,
-          2
-        );
-      },
     },
-    {
-      uri: 'word://fonts/arabic-registry',
-      name: 'Arabic Typography Font Registry',
-      description: 'Catalog of supported Arabic fonts, recommended line heights, and fallback configurations.',
-      mimeType: 'application/json',
-      readHandler: async () => {
-        return JSON.stringify(
-          {
-            supportedFonts: [
-              { name: 'Amiri', type: 'Serif / Naskh', idealFor: 'Formal documents, books, official letters' },
-              { name: 'Traditional Arabic', type: 'Classic', idealFor: 'Official government publications, contracts' },
-              { name: 'Simplified Arabic', type: 'Modern Clean', idealFor: 'Standard business documentation' },
-              { name: 'Sakkal Majalla', type: 'High Readability', idealFor: 'Magazines, headers, executive summaries' },
-              { name: 'Cairo', type: 'Modern Kufic / Sans', idealFor: 'Modern corporate reports & presentations' },
-              { name: 'Calibri / Arial', type: 'System Universal', idealFor: 'Cross-platform safe fallbacks' },
-            ],
-            defaultRules: {
-              lineSpacingMultiplier: 1.25,
-              defaultHeadingColorHex: '1F4E78',
-              direction: 'rtl',
-              numeralSystem: 'Eastern Arabic (٠-٩) or Western (0-9)',
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'application/json',
+          text: JSON.stringify(
+            {
+              count: DOCUMENT_ARCHETYPES.length,
+              archetypes: DOCUMENT_ARCHETYPES,
             },
-          },
-          null,
-          2
-        );
-      },
+            null,
+            2
+          ),
+        },
+      ],
+    })
+  );
+
+  // 5. ECMA-376 OpenXML Arabic/BiDi Engineering Spec
+  server.registerResource(
+    'ooxml-arabic-bidi-spec',
+    'word://ooxml/arabic-bidi-spec',
+    {
+      title: 'ECMA-376 OpenXML Arabic & BiDi Engineering Specification',
+      description: 'Verified OOXML rules for Arabic RTL documents: pPr/rPr element ordering, start vs right heading BiDi behavior, Complex Script w:cs/w:szCs/w:lang, RTL footnote separator, and table bidiVisual.',
+      mimeType: 'text/markdown',
     },
-  ];
+    async (uri) => {
+      const refPath = path.join(getPackageRoot(), '.agents', 'skills', 'ooxml-bidi-engineering', 'references', 'ecma376-arabic-ooxml.md');
+      const text = fs.existsSync(refPath)
+        ? fs.readFileSync(refPath, 'utf8')
+        : 'ECMA-376 reference document not found.';
+      return {
+        contents: [{ uri: uri.href, mimeType: 'text/markdown', text }],
+      };
+    }
+  );
+
+  // 6. Bundled Deeply Learned Skills Catalog
+  server.registerResource(
+    'skills-catalog',
+    'word://skills/catalog',
+    {
+      title: 'Deeply Learned Skills Catalog (mcp-word-ar)',
+      description: 'Index and full instructions of all bundled deeply learned skills, references, and verification scripts.',
+      mimeType: 'application/json',
+    },
+    async (uri) => {
+      const skills = loadBundledSkills();
+      return {
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: 'application/json',
+            text: JSON.stringify({ count: skills.length, skills }, null, 2),
+          },
+        ],
+      };
+    }
+  );
 }

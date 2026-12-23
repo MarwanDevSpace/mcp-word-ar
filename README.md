@@ -1,147 +1,98 @@
 <div align="center">
 
-<img src="assets/ms-ar.png" alt="mcp-arabic-ms-word Logo" width="200" style="border-radius: 16px; margin-bottom: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);" />
+<img src="assets/ms-ar.png" alt="mcp-word-ar Logo" width="180" style="border-radius: 16px; margin-bottom: 14px;" />
 
-# خادم خبير وورد العربي — MCP Arabic Microsoft Word Server
+# `mcp-word-ar` — خادم وميثاق هندسة مستندات وورد العربية الاحترافية
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![npm version](https://img.shields.io/npm/v/mcp-arabic-ms-word.svg)](https://www.npmjs.com/package/mcp-arabic-ms-word)
-[![Node Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org/)
-[![MCP Protocol](https://img.shields.io/badge/MCP-Protocol--v1.0-purple.svg)](https://modelcontextprotocol.io)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-2.0.0-1B365D.svg)](package.json)
+[![Node Version](https://img.shields.io/badge/node-%3E%3D18.18.0-brightgreen.svg)](https://nodejs.org/)
+[![MCP SDK](https://img.shields.io/badge/MCP%20SDK-1.32.x-6B21A8.svg)](https://modelcontextprotocol.io)
 [![Author](https://img.shields.io/badge/Author-MarwanDevSpace-orange.svg)](https://github.com/MarwanDevSpace)
-[![mcp-arabic-ms-word MCP server](https://glama.ai/mcp/servers/MarwanDevSpace/mcp-arabic-ms-word/badges/score.svg)](https://glama.ai/mcp/servers/MarwanDevSpace/mcp-arabic-ms-word)
 
-**خادم بروتوكول MCP المتقدم (WordMasterAgent) المتخصص في إنشاء وتنسيق وحقن وفحص وإصلاح نصوص وتفكيك شفرات XML لمستندات Microsoft Word بدعم كامل ودقيق للغة العربية والاتجاه من اليمين إلى اليسار (RTL)، مزود بنظام RAG للتفكير المنطقي، وجراحة OpenXML وضبط BiDi، وفحص الصفحات الصوري (Pages/)، وبروتوكول نظافة مساحة العمل.**
+**الجيل الجديد من خوادم MCP لإنشاء وتحرير وتصميم وتدقيق مستندات Microsoft Word (`.docx`) بالعربية والإنجليزية وثنائية اللغة — بمسار تسلسلي محكم من ٦ مراحل و١٦ أداة، وميثاق تشغيل مركزي [`Word.md`](Word.md)، و٤ مهارات متعمقة.**
 
 </div>
 
 ---
 
-## 🌟 المحتويات | Table of Contents
+## لماذا `mcp-word-ar` (`v2.0.0`)؟
 
-- [العربية (Arabic)](#-العربية)
-  - [المميزات الرئيسية](#-المميزات-الرئيسية)
-  - [نظام التفكير المنطقي RAG واستدعاء المقاصد الذكية](#-نظام-التفكير-المنطقي-rag-واستدعاء-المقاصد-الذكية)
-  - [حل معضلة انحراف العناوين (BiDi OpenXML Surgery)](#-حل-معضلة-انحراف-العناوين-bidi-openxml-surgery)
-  - [المعاينة الصورية للصفحات ونظافة المجلد (Pages/)](#-المعاينة-الصورية-للصفحات-ونظافة-المجلد-pages)
-  - [فهرس الأدوات المتاحة (15 Tools)](#-فهرس-الأدوات-المتاحة-15-tools)
-  - [طريقة التركيب والتشغيل عبر npx](#-طريقة-التركيب-والتشغيل-عبر-npx)
-  - [إعدادات العميل (mcp_config.json)](#-إعدادات-العميل-mcp_configjson)
-- [English Section](#-english-version)
-  - [Key Features](#key-features)
-  - [Tools Inventory (15 Tools)](#tools-inventory)
-  - [Installation & Setup](#installation--setup)
+بُني **`mcp-word-ar`** من الصفر كنسخة مطوّرة جذرياً ومستقلة تماماً عن الجيل السابق لتجاوز كل قيود التحرير السطحي والوصول إلى مستوى **دور النشر والمؤسسات الرسمية**:
+
+- **تعديل موضعي حقيقي بلا فقدان بيانات (True In-Place OOXML DOM)**: فتح وتعديل أي ملف `.docx` موجود على القرص مع الحفاظ التام على محتواه وأنماطه ووسائطه وحواشيه وعلاقاته.
+- **نظام تصميم صفحات طباعي متكامل (6 Editorial Themes · 8 Archetypes)**: أغلفة احترافية (`differentFirstPage`)، فهارس (`TOC`)، قوائم عربية حقيقية (`arabicIndic` / `arabicAbjad` / `bullet`)، جداول RTL متكررة الرأس (`w:tblHeader` + `w:cantSplit`)، صناديق آيات وأحاديث وخلاصات تنفيذية (`callout`)، حواشٍ سفلية حقيقية بفاصل يميني (`word/footnotes.xml`)، علامات مائية، وإطارات رسمية.
+- **امتثال صارم لمعيار ECMA-376 وBiDi**: حفظ ترتيب أبناء `<w:pPr>` و`<w:rPr>` وسمات Word (`paraId`/`rsidR`)، فرض خصائص الخط المعقّد (`w:cs`/`w:szCs`/`w:bCs`/`w:lang w:bidi="ar-SA"`)، وحل انحراف العناوين العربية والمختلطة بوضع `ecma_start`.
+- **تصيير بصري حقيقي وكشف عيوب فعلي (`Stage 6 Gate`)**: تصدير عبر **Microsoft Word COM** (Windows) أو **LibreOffice** → PDF → **PyMuPDF / pypdfium2 / pdftoppm** إلى `Pages/page_XX.png` مع تحليل حقيقي لعيوب OOXML وكشف الصفحات الأخيرة شبه الفارغة.
+- **ميثاق تشغيل موحّد للبيئات المكتبية ([`Word.md`](Word.md))**: جاهز للوضع المباشر في **Antigravity · Claude Desktop · Cursor · Windsurf · Codex · Cline · VS Code**، ومتاح أيضاً عبر المورد الحي `word://master/Word.md` وعبر الأمر `npx -y mcp-word-ar --print-charter > Word.md`.
 
 ---
 
-## 🇸🇦 العربية
+## التسلسل المعماري للمراحل الست (16 Tools)
 
-### 🚀 المميزات الرئيسية
-
-1. **نظام التفكير المنطقي واسترجاع المعرفة التوليدي (`RAG Knowledge & Intent Engine`)**:
-   - استرجاع دلالي لأنماط المستندات (خطاب رسمي، بحث أكاديمي، تقرير تنفيذي، عقد قانوني، دليل سياسات، محضر اجتماع).
-   - استنتاج الهيكل المناسب، تدرج العناوين، توزيع الجداول، وحساب معامل الثقة وخطوات التفكير المنطقي.
-2. **جراحة OpenXML وإصلاح انحراف العناوين والنصوص (`BiDi OpenXML Surgery`)**:
-   - القضاء التام على انحراف العناوين نحو اليسار بفضل ضبط خصائص الفقرة `<w:jc w:val="right"/>` ومنع تضارب `<w:bidi/>`.
-   - منع انفصال العناوين المعلقة عن متونها في نهايات الصفحات (`w:keepNext`).
-   - حماية الآيات القرآنية والأحاديث الشريفة من الانشطار عبر فواصل الصفحات (`w:keepLines`).
-   - ضبط محاذاة المتون العربية بهوامش متطابقة (`w:bidi` + `w:jc="both"`).
-3. **نظام المعاينة الصورية للصفحات (`Pages/` Directory)**:
-   - تحويل المستند إلى PDF وتوليد صور عالية الدقة (150/300 DPI) لكل صفحة داخل مجلد فرعي نظيف ومستقل باسم **`Pages/`**.
-   - فحص وكشف العيوب البصرية (العناوين المعلقة، الفراغات الزائدة، توازن الأسطر).
-4. **بروتوكول نظافة مساحة العمل (Clean Workspace Protocol)**:
-   - عدم إنشاء أي ملفات بايثون أو سكربتات مبعثرة في مجلد المستخدم الأساسي، وحصر مخرجات العمل في المستند الأصلي وملف PDF ومجلد `Pages/`.
-5. **دعم كامل للتيبوغرافيا وإصلاح النصوص العربية**:
-   - تصحيح الأقواس المقلوبة، توحيد الأرقام (شرقية/غربية)، وتنسيق همزات الألف والياء.
-6. **أتمتة ذكية دون الحاجة لأوامر نصية (`Zero Slash-Commands`)**:
-   - محرك تحليل المقاصد (`resolve_and_execute_document_intent`) يفهم طلباتك النصية العادية ويقوم بتوليد وتصحيح المستند تلقائياً استناداً للـ RAG.
+| المرحلة | الأدوات (`snake_case`) | الغرض الأساسي |
+| :--- | :--- | :--- |
+| **Stage 1: الاستكشاف والتخطيط** | `word_plan_document` · `word_inspect_document` · `word_extract_markdown` | تخطيط التصميم والثيم، فحص OOXML/BiDi والخطوط، واستخراج Markdown مع الجداول والحواشي |
+| **Stage 2: التأسيس والتأليف** | `word_create_document` · `word_compose_document` ★ | إنشاء أساس `.docx` أو تأليف مستند كامل في ضربة واحدة (غلاف + فهرس + كتل + حواشٍ + BiDi) |
+| **Stage 3: الإثراء الموضعي** | `word_append_content` · `word_add_table` · `word_add_image` · `word_configure_chrome` · `word_add_footnote` | إضافات غير هدّامة لأي `.docx` موجود: فقرات/قوائم/صناديق، جداول، صور `assets/` مع تسميات، هيدر/فوتر/علامة مائية، حواشٍ سفلية |
+| **Stage 4: اللغة والقوالب** | `word_repair_arabic_text` · `word_find_replace` · `word_fill_template` | ترقيم عربي أصيل وعزل BiDi وحماية الألف المقصورة، استبدال عابر لتقسيم Runs، وتعبئة قوالب JSON بأمان |
+| **Stage 5: جراحة OpenXML** | `word_enforce_bidi` · `word_xml_surgery` | جراحة ECMA-376 BiDi شاملة، وفحص/تعديل أجزاء XML الداخلية مع تحقق Well-Formedness ومعاينة `dryRun` |
+| **Stage 6: بوابة الجودة البصرية** | `word_audit_and_render` | تصيير PDF/PNG حقيقي في `Pages/` + تدقيق OOXML وبصري فعلي وتقدير جودة `0–100` |
 
 ---
 
-### 🧠 نظام التفكير المنطقي RAG واستدعاء المقاصد الذكية
-
-يحتوي السيرفر على محرك معرفي RAG داخلي يقوم بتفسير وصف المستخدم وتحويله إلى خطة توليد هندسية دقيقة:
-- **تحديد النمط المعماري (Archetype)**: مطابقة الطلب مع أنماط الوثائق المعتمدة.
-- **اختيار الخط والألوان**: ضبط الخطوط العربية (`Amiri` للخطابات، `Traditional Arabic` للأبحاث، `Cairo` للتقارير) ودرجات الألوان الرسمية (`#003366`, `#1F4E78`).
-- **بناء الأقسام والجداول والترقيم**: إنشاء الهيكل الكامل تلقائياً مع تذييل الصفحات الديناميكي.
-- **جراحة BiDi التلقائية**: تطبيق مسار الجراحة فوراً لضمان خلو المستند من أي انحراف.
-
----
-
-### 🔬 حل معضلة انحراف العناوين (BiDi OpenXML Surgery)
-
-في بنية OpenXML، يؤدي وضع `<w:bidi/>` داخل خصائص الفقرة مع `<w:jc w:val="right"/>` إلى تفسيره كجهة يمنى منطقية لقارئ LTR، مما يجعله يعرض فيزيائياً في أقصى يسار الصفحة!
-
-**المعادلة المعتمدة في السيرفر**:
-- **العناوين**: `<w:jc w:val="right"/>` + `<w:keepNext/>` + `<w:widowControl/>` مع وسم `<w:rtl/>` في مسارات النصوص.
-- **متون الفقرات**: `<w:bidi/>` + `<w:jc w:val="both"/>` مع وسم `<w:rtl/>`.
-- **الآيات والأحاديث**: `<w:keepLines/>` + `<w:bidi/>` + تمييز لوني.
-- **المقاطع الإنجليزية**: `<w:jc w:val="left"/>` خالية تماماً من وسوم `bidi` و `rtl`.
-
----
-
-### 🛠️ فهرس الأدوات المتاحة (15 Tools)
-
-| اسم الأداة | الوصف والتطبيق |
-|---|---|
-| `resolve_and_execute_document_intent` | توليد مستند كامل مبني على نظام RAG للتفكير المنطقي من خلال الوصف العادي. |
-| `enforce_arabic_bidi_and_typography` | جراحة OpenXML وضبط محاذاة العناوين لليمين ومنع انشطار الآيات وحماية المتون وتوليد الترقيم. |
-| `audit_and_render_document_pages` | تحويل المستند لصور عالية الدقة داخل مجلد `Pages/` وفحص العيوب البصرية والهيكلية. |
-| `repair_arabic_text_formatting` | فحص وإصلاح عيوب التيبوغرافيا العربية للأقواس المقلوبة والأرقام والألف والياء والمسافات. |
-| `decompress_and_modify_word_xml` | تفكيك أرشيف docx والتعديل الجراحي بالـ Regex على أي ملف XML داخلي (document, styles, numbering). |
-| `create_word_document` | إنشاء مستند `.docx` جديد بتحديد المقاس والبهامش والخط والاتجاه الافتراضي. |
-| `add_paragraph_to_document` | إدراج فقرة نصية منسقة (الخط، الحجم، اللون، الاتجاه، الكشيدة، المسافات). |
-| `add_heading_to_document` | إدراج عناوين رئيسية أو فرعية (H1-H6) بلون وتنسيق مخصص. |
-| `add_table_to_document` | إدراج جدول بيانات متوافق مع الاتجاه العربي مع ألوان الهيدر والصفوف. |
-| `add_image_to_document` | تضمين صور (PNG/JPEG) داخل المستند بأبعاد ومحاذاة محددة. |
-| `add_header_footer_to_document` | ضبط رأس وتذييل المستند وترقيم الصفحات العربي (`صفحة X من Y`). |
-| `inspect_word_document` | فحص مستند وورد واستخراج عدد الفقرات والعناوين والجداول والخطوط المكتشفة. |
-| `convert_word_to_markdown` | استخراج محتوى مستند الوورد وتحويله إلى صيغة Markdown منظمة. |
-| `inject_template_data` | دمج بيانات JSON في قالب وورد يحتوي على متغيرات `{placeholder}`. |
-| `modify_word_xml_element` | استبدال نصوص أو عناصر شفرة WordprocessingML XML مباشرة. |
-
----
-
-### 📦 طريقة التركيب والتشغيل عبر npx
-
-```bash
-npx -y @marwandevspace/mcp-arabic-ms-word@latest
-```
-
----
-
-### ⚙️ إعدادات العميل القياسية (`mcp_config.json`)
+## التثبيت وإعداد عملاء MCP (`mcp_config.json`)
 
 ```json
 {
   "mcpServers": {
-    "mcp-arabic-ms-word": {
+    "mcp-word-ar": {
       "command": "npx",
-      "args": [
-        "-y",
-        "@marwandevspace/mcp-arabic-ms-word@latest"
-      ]
+      "args": ["-y", "mcp-word-ar@latest"],
+      "env": {
+        "WORKSPACE_ROOT": "C:/path/to/your/workspace"
+      }
     }
   }
 }
 ```
 
----
+### استخراج الميثاق المركزي `Word.md` لأي بيئة سطح مكتب
 
-## 🇬🇧 English Version
+```bash
+npx -y mcp-word-ar --print-charter > Word.md
+```
 
-### Key Features
-
-- **RAG Knowledge & Cognitive Intent Engine**: Semantic archetype retrieval for instant high-precision document synthesis with structured reasoning plans.
-- **BiDi OpenXML Surgery Engine**: Deep OpenXML surgery preventing heading drift, orphan headings (`keepNext`), split verses (`keepLines`), and ensuring clean margin-to-margin body justification.
-- **Visual Page Audit & `Pages/` Workflow**: Automatically renders Word documents to high-resolution page images into an isolated `Pages/` directory with automated layout defect diagnostics.
-- **Clean Workspace Protocol**: Prevents file pollution by keeping all scratch files internal and delivering pristine `.docx`, `.pdf`, and `Pages/` artifacts.
-- **Arabic Text Repair Engine**: Automatic correction of inverted brackets in RTL text, digit standardization (Eastern/Western), whitespace trimming, and Alef/Yeh normalization.
-- **Universal WordMasterAgent Architecture**: Governed by [`AGENTS.md`](AGENTS.md) orchestrating 15 specialized MCP tools across 7 master skills.
+أو اجعل الوكيل يقرأه مباشرة من الخادم عبر المورد القياسي: **`word://master/Word.md`**.
 
 ---
 
-## 📜 الترخيص والملكية | License & Author
+## المهارات المتعمقة الأربع (`.agents/skills/`)
 
-- **المؤلف والحقوق | Author**: **[MarwanDevSpace](https://github.com/MarwanDevSpace)**
-- **الترخيص | License**: [MIT License](LICENSE)
+| المهارة | التخصص | المراجع والسكربتات المرفقة |
+| :--- | :--- | :--- |
+| **`arabic-page-architect`** | تصميم الصفحات، الثيمات الستة، الأغلفة، الشبكات، ومخططات الأجناس الثمانية | `page-design-system.md` · `document-blueprints.md` |
+| **`arabic-linguistic-craft`** | الرصانة البلاغية، الترقيم العربي، الأرقام، وعزل النصوص الإنجليزية وثنائية اللغة | `arabic-editorial-style.md` · `multilingual-bidi-text.md` |
+| **`ooxml-bidi-engineering`** | معيار ECMA-376، ترتيب `<w:pPr>`/`<w:rPr>`، الحواشي اليمينية، والجراحة الآمنة | `ecma376-arabic-ooxml.md` · `scripts/validate_docx_ooxml.py` |
+| **`visual-page-qa`** | بروتوكول المعاينة الصورية، تشخيص العيوب، ومعايير نظافة مساحة العمل | `visual-qa-rubric.md` |
+
+---
+
+## English Overview
+
+**`mcp-word-ar` (`v2.0.0`)** is a publication-grade Model Context Protocol (MCP) server for Arabic, English, and bilingual Microsoft Word (`.docx`) engineering. Built on `@modelcontextprotocol/sdk@1.32.x`, `zod@4`, `jszip`, and a dedicated ECMA-376 OOXML engine, it provides:
+- **16 sequentially ordered tools** across 6 deterministic stages with strict `camelCase` parameters, runtime-validated `outputSchema`, and compliant `ToolAnnotations` (`*Hint`).
+- **6 live MCP Resources** (including `word://master/Word.md`, design themes, archetypes, OOXML spec, skills catalog, and live workspace index) and **6 guided MCP Prompts**.
+- **True non-destructive in-place editing** of any existing `.docx` archive, **split-run-aware find & replace**, **real OOXML footnotes with RTL separator**, **Arabic-Indic & Abjad lists**, and **real multi-backend visual rendering** (Microsoft Word COM / LibreOffice → PDF → PyMuPDF / pypdfium2 / pdftoppm).
+
+---
+
+## التطوير والتحقق المحلي | Development
+
+```bash
+npm ci
+npm run verify   # typecheck + eslint + clean build + vitest (unit + integration + contract)
+```
+
+- **Author**: [MarwanDevSpace](https://github.com/MarwanDevSpace)
+- **License**: [MIT](LICENSE)

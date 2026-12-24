@@ -102,16 +102,20 @@ describe('Unit: Security Guards & Design System', () => {
     expect(() => assertSafeRegex('(a+)+$')).toThrow(/unsafe regex/i);
   });
 
-  it('plans archetypes (9 blueprints) with bespokeDesignDirector and exposes all 7 publication themes', () => {
-    expect(listThemes().length).toBe(7);
+  it('plans archetypes (9 blueprints) with bespokeDesignDirector and exposes all 10 publication themes', () => {
+    expect(listThemes().length).toBe(10);
     expect(resolveTheme('academic_islamic').fonts.arabicBody).toBe('Traditional Arabic');
     expect(resolveTheme('bilingual_tech').fonts.arabicBody).toBe('Dubai');
     expect(resolveTheme('malzama_modern').colors.primary).toBe('312E81');
+    expect(resolveTheme('journal_springer_ar').id).toBe('journal_springer_ar');
+    expect(resolveTheme('consulting_mckinsey').id).toBe('consulting_mckinsey');
+    expect(resolveTheme('heritage_manuscript').id).toBe('heritage_manuscript');
 
     const academicPlan = planDocumentFromBrief('أريد بحث أكاديمي محكم في الفقه المقارن مع حواشي');
     expect(academicPlan.matchedArchetype.id).toBe('academic_research');
     expect(academicPlan.matchedArchetype.confidenceScore).toBeGreaterThanOrEqual(0.75);
     expect(academicPlan.bespokeDesignDirector.recommendedCoverLayout).toBe('academic_crest');
+    expect(academicPlan.bespokeDesignDirector.recommendedTableStyle).toBe('academic_booktabs');
     expect(academicPlan.bespokeDesignDirector.nanoBananaArtDirection.recommended).toBe(true);
 
     const malzamaPlan = planDocumentFromBrief('ملزمة محاضرة جامعية عن وكلاء الذكاء الاصطناعي للمراجعة قبل الامتحان');

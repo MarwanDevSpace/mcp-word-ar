@@ -186,7 +186,9 @@ export function registerStage2Tools(server: McpServer): void {
         headerFooter: z
           .object({
             headerText: z.string().optional(),
+            headerSecondaryText: z.string().optional().describe('Optional opposite-edge label placed cleanly via right-aligned tab stop (dual-sided running header).'),
             footerText: z.string().optional(),
+            footerStyle: z.enum(['classic', 'dual_sided']).optional().default('classic').describe('classic (centered) or dual_sided (footerText at start, page number at opposite edge).'),
             pageNumberStyle: pageNumberStyleSchema.optional().default('arabic_of_total'),
             differentFirstPage: z.boolean().optional(),
             watermarkText: z.string().optional(),
@@ -313,12 +315,14 @@ export function registerStage2Tools(server: McpServer): void {
 
         if (hf || diffFirst || pageBorderXml) {
           const headerXml =
-            hf?.headerText || hf?.watermarkText
+            hf?.headerText || hf?.headerSecondaryText || hf?.watermarkText
               ? buildHeaderXml({
                   headerText: hf.headerText,
+                  headerSecondaryText: hf.headerSecondaryText,
                   watermarkText: hf.watermarkText,
                   isRtl: hf.isRtl ?? true,
                   showDivider: hf.showDividers,
+                  contentWidthDxa,
                   theme,
                 })
               : undefined;
@@ -327,9 +331,11 @@ export function registerStage2Tools(server: McpServer): void {
             hf && (hf.footerText || hf.pageNumberStyle !== 'none')
               ? buildFooterXml({
                   footerText: hf.footerText,
+                  footerStyle: hf.footerStyle ?? 'classic',
                   pageNumberStyle: hf.pageNumberStyle ?? 'arabic_of_total',
                   isRtl: hf.isRtl ?? true,
                   showDivider: hf.showDividers,
+                  contentWidthDxa,
                   theme,
                 })
               : undefined;

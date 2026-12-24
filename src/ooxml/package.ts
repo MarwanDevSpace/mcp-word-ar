@@ -22,6 +22,7 @@ export const REL_TYPES = {
   HEADER: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header',
   FOOTER: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer',
   FOOTNOTES: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes',
+  THEME: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme',
   IMAGE: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image',
   HYPERLINK: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink',
 } as const;
@@ -35,6 +36,7 @@ export const CONTENT_TYPES = {
   HEADER: 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml',
   FOOTER: 'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml',
   FOOTNOTES: 'application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml',
+  THEME: 'application/vnd.openxmlformats-officedocument.theme+xml',
   CORE_PROPS: 'application/vnd.openxmlformats-package.core-properties+xml',
   EXT_PROPS: 'application/vnd.openxmlformats-officedocument.extended-properties+xml',
 } as const;
@@ -223,6 +225,64 @@ function buildThemeStylesXml(theme: PageDesignTheme, arabicFont: string, latinFo
       <w:lang w:val="en-US" w:bidi="ar-SA"/>
     </w:rPr>
   </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC1">
+    <w:name w:val="toc 1"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9070"/></w:tabs>
+      <w:bidi/>
+      <w:spacing w:before="100" w:after="40" w:line="276" w:lineRule="auto"/>
+      <w:jc w:val="start"/>
+    </w:pPr>
+    <w:rPr>
+      <w:rFonts w:ascii="${escapeXml(latinFont)}" w:hAnsi="${escapeXml(latinFont)}" w:cs="${escapeXml(arabicFont)}"/>
+      <w:b/>
+      <w:bCs/>
+      <w:color w:val="${theme.colors.primary}"/>
+      <w:sz w:val="${ptToHalfPt(Math.max(10.5, theme.scalePt.body - 0.5))}"/>
+      <w:szCs w:val="${ptToHalfPt(Math.max(10.5, theme.scalePt.body - 0.5))}"/>
+      <w:lang w:val="en-US" w:bidi="ar-SA"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC2">
+    <w:name w:val="toc 2"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9070"/></w:tabs>
+      <w:bidi/>
+      <w:spacing w:before="20" w:after="30" w:line="264" w:lineRule="auto"/>
+      <w:ind w:left="360"/>
+      <w:jc w:val="start"/>
+    </w:pPr>
+    <w:rPr>
+      <w:rFonts w:ascii="${escapeXml(latinFont)}" w:hAnsi="${escapeXml(latinFont)}" w:cs="${escapeXml(arabicFont)}"/>
+      <w:color w:val="${theme.colors.textBody}"/>
+      <w:sz w:val="${ptToHalfPt(Math.max(10, theme.scalePt.body - 1))}"/>
+      <w:szCs w:val="${ptToHalfPt(Math.max(10, theme.scalePt.body - 1))}"/>
+      <w:lang w:val="en-US" w:bidi="ar-SA"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC3">
+    <w:name w:val="toc 3"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9070"/></w:tabs>
+      <w:bidi/>
+      <w:spacing w:before="10" w:after="20" w:line="252" w:lineRule="auto"/>
+      <w:ind w:left="680"/>
+      <w:jc w:val="start"/>
+    </w:pPr>
+    <w:rPr>
+      <w:rFonts w:ascii="${escapeXml(latinFont)}" w:hAnsi="${escapeXml(latinFont)}" w:cs="${escapeXml(arabicFont)}"/>
+      <w:color w:val="${theme.colors.textMuted}"/>
+      <w:sz w:val="${ptToHalfPt(Math.max(9.5, theme.scalePt.body - 1.5))}"/>
+      <w:szCs w:val="${ptToHalfPt(Math.max(9.5, theme.scalePt.body - 1.5))}"/>
+      <w:lang w:val="en-US" w:bidi="ar-SA"/>
+    </w:rPr>
+  </w:style>
   ${headingStyle(1, theme.scalePt.h1, theme.colors.primary)}
   ${headingStyle(2, theme.scalePt.h2, theme.colors.primary)}
   ${headingStyle(3, theme.scalePt.h3, theme.colors.accent)}
@@ -390,6 +450,63 @@ function buildNumberingXml(arabicFont: string, latinFont: string = 'Segoe UI'): 
 </w:numbering>`;
 }
 
+function buildThemeXml(theme: PageDesignTheme, arabicFont: string, latinFont: string): string {
+  const c = theme.colors;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="${escapeXml(theme.nameEn)}">
+  <a:themeElements>
+    <a:clrScheme name="${escapeXml(theme.id)}">
+      <a:dk1><a:srgbClr val="${c.textBody}"/></a:dk1>
+      <a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>
+      <a:dk2><a:srgbClr val="${c.primary}"/></a:dk2>
+      <a:lt2><a:srgbClr val="${c.surfaceLight}"/></a:lt2>
+      <a:accent1><a:srgbClr val="${c.primary}"/></a:accent1>
+      <a:accent2><a:srgbClr val="${c.accent}"/></a:accent2>
+      <a:accent3><a:srgbClr val="0F766E"/></a:accent3>
+      <a:accent4><a:srgbClr val="B45309"/></a:accent4>
+      <a:accent5><a:srgbClr val="475569"/></a:accent5>
+      <a:accent6><a:srgbClr val="${c.borderSubtle}"/></a:accent6>
+      <a:hlink><a:srgbClr val="${c.accent}"/></a:hlink>
+      <a:folHlink><a:srgbClr val="${c.primary}"/></a:folHlink>
+    </a:clrScheme>
+    <a:fontScheme name="${escapeXml(theme.id)}_fonts">
+      <a:majorFont>
+        <a:latin typeface="${escapeXml(theme.fonts.latinHeading)}"/>
+        <a:ea typeface=""/>
+        <a:cs typeface="${escapeXml(theme.fonts.arabicHeading)}"/>
+      </a:majorFont>
+      <a:minorFont>
+        <a:latin typeface="${escapeXml(latinFont)}"/>
+        <a:ea typeface=""/>
+        <a:cs typeface="${escapeXml(arabicFont)}"/>
+      </a:minorFont>
+    </a:fontScheme>
+    <a:fmtScheme name="Office">
+      <a:fillStyleLst>
+        <a:solidFill><a:schemeClr val="phClr"/></a:solidFill>
+        <a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="phClr"><a:tint val="50000"/><a:satMod val="300000"/></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="phClr"><a:shade val="50000"/><a:satMod val="300000"/></a:schemeClr></a:gs></a:gsLst><a:lin ang="5400000" scaled="0"/></a:gradFill>
+        <a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="phClr"><a:tint val="80000"/><a:satMod val="300000"/></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="phClr"><a:shade val="30000"/><a:satMod val="200000"/></a:schemeClr></a:gs></a:gsLst><a:lin ang="5400000" scaled="0"/></a:gradFill>
+      </a:fillStyleLst>
+      <a:lnStyleLst>
+        <a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>
+        <a:ln w="25400" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>
+        <a:ln w="38100" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>
+      </a:lnStyleLst>
+      <a:effectStyleLst>
+        <a:effectStyle><a:effectLst/></a:effectStyle>
+        <a:effectStyle><a:effectLst/></a:effectStyle>
+        <a:effectStyle><a:effectLst/></a:effectStyle>
+      </a:effectStyleLst>
+      <a:bgFillStyleLst>
+        <a:solidFill><a:schemeClr val="phClr"/></a:solidFill>
+        <a:solidFill><a:schemeClr val="phClr"><a:tint val="95000"/></a:schemeClr></a:solidFill>
+        <a:solidFill><a:schemeClr val="phClr"><a:shade val="95000"/></a:schemeClr></a:solidFill>
+      </a:bgFillStyleLst>
+    </a:fmtScheme>
+  </a:themeElements>
+</a:theme>`;
+}
+
 export class DocxPackage {
   private zip: JSZip;
   private modifiedXmlParts: Set<string> = new Set();
@@ -450,6 +567,7 @@ export class DocxPackage {
   <Override PartName="/word/settings.xml" ContentType="${CONTENT_TYPES.SETTINGS}"/>
   <Override PartName="/word/numbering.xml" ContentType="${CONTENT_TYPES.NUMBERING}"/>
   <Override PartName="/word/fontTable.xml" ContentType="${CONTENT_TYPES.FONT_TABLE}"/>
+  <Override PartName="/word/theme/theme1.xml" ContentType="${CONTENT_TYPES.THEME}"/>
   <Override PartName="/docProps/core.xml" ContentType="${CONTENT_TYPES.CORE_PROPS}"/>
   <Override PartName="/docProps/app.xml" ContentType="${CONTENT_TYPES.EXT_PROPS}"/>
 </Types>`
@@ -482,7 +600,7 @@ export class DocxPackage {
       'docProps/app.xml',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
-  <Application>mcp-word-ar v2.2.0</Application>
+  <Application>mcp-word-ar v2.3.0</Application>
 </Properties>`
     );
 
@@ -494,11 +612,13 @@ export class DocxPackage {
   <Relationship Id="rId2" Type="${REL_TYPES.SETTINGS}" Target="settings.xml"/>
   <Relationship Id="rId3" Type="${REL_TYPES.NUMBERING}" Target="numbering.xml"/>
   <Relationship Id="rId4" Type="${REL_TYPES.FONT_TABLE}" Target="fontTable.xml"/>
+  <Relationship Id="rId5" Type="${REL_TYPES.THEME}" Target="theme/theme1.xml"/>
 </Relationships>`
     );
 
     zip.file('word/styles.xml', buildThemeStylesXml(theme, arabicFont, latinFont));
     zip.file('word/numbering.xml', buildNumberingXml(arabicFont, latinFont));
+    zip.file('word/theme/theme1.xml', buildThemeXml(theme, arabicFont, latinFont));
 
     zip.file(
       'word/settings.xml',
@@ -506,6 +626,9 @@ export class DocxPackage {
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:defaultTabStop w:val="720"/>
   <w:updateFields w:val="true"/>
+  <w:compat>
+    <w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>
+  </w:compat>
   <w:themeFontLang w:val="en-US" w:bidi="ar-SA"/>
 </w:settings>`
     );

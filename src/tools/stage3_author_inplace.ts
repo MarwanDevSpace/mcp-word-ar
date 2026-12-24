@@ -28,6 +28,7 @@ import {
   paletteOverrideSchema,
   tableColumnSchema,
   tableRowSchema,
+  tableStyleVariantSchema,
   themeIdSchema,
 } from './schemas.js';
 
@@ -122,6 +123,7 @@ export function registerStage3Tools(server: McpServer): void {
         borderColorHex: z.string().optional(),
         fontFamily: z.string().optional(),
         fontSizePt: z.number().positive().max(36).optional(),
+        tableStyleVariant: tableStyleVariantSchema.optional().default('executive_filled'),
       },
       outputSchema: envelopeOutputSchema(
         z.object({
@@ -153,6 +155,7 @@ export function registerStage3Tools(server: McpServer): void {
             borderColorHex: args.borderColorHex,
             fontFamily: args.fontFamily,
             fontSizePt: args.fontSizePt,
+            tableStyleVariant: args.tableStyleVariant,
           },
           theme
         );
@@ -296,7 +299,9 @@ export function registerStage3Tools(server: McpServer): void {
       inputSchema: {
         filePath: z.string().min(1).describe('Path to existing .docx file.'),
         headerText: z.string().optional(),
+        headerSecondaryText: z.string().optional().describe('Optional opposite-edge label placed via tab stop for dual-sided running headers.'),
         footerText: z.string().optional(),
+        footerStyle: z.enum(['classic', 'dual_sided']).optional().default('classic'),
         pageNumberStyle: pageNumberStyleSchema.optional().default('arabic_of_total'),
         differentFirstPage: z.boolean().optional().describe('Hide header/footer on Page 1 (recommended whenever document has a Cover Page).'),
         watermarkText: z.string().optional().describe('Optional diagonal background watermark text (e.g., "مسودة" or "سري").'),
@@ -324,9 +329,10 @@ export function registerStage3Tools(server: McpServer): void {
 
         const pkg = await DocxPackage.open(resolved);
         const headerXml =
-          args.headerText || args.watermarkText
+          args.headerText || args.headerSecondaryText || args.watermarkText
             ? buildHeaderXml({
                 headerText: args.headerText,
+                headerSecondaryText: args.headerSecondaryText,
                 watermarkText: args.watermarkText,
                 isRtl: args.isRtl,
                 showDivider: args.showDividers,
@@ -338,6 +344,7 @@ export function registerStage3Tools(server: McpServer): void {
           args.footerText || args.pageNumberStyle !== 'none'
             ? buildFooterXml({
                 footerText: args.footerText,
+                footerStyle: args.footerStyle,
                 pageNumberStyle: args.pageNumberStyle,
                 isRtl: args.isRtl,
                 showDivider: args.showDividers,

@@ -9,8 +9,15 @@ export const themeIdSchema = z
     'legal_formal',
     'bilingual_tech',
     'malzama_modern',
+    'journal_springer_ar',
+    'consulting_mckinsey',
+    'heritage_manuscript',
   ])
-  .describe('Publication design theme ID (editorial_classic, academic_islamic, modern_executive, royal_diwani, legal_formal, bilingual_tech, malzama_modern).');
+  .describe('Publication design theme ID (10 WCAG-verified themes).');
+
+export const tableStyleVariantSchema = z
+  .enum(['executive_filled', 'academic_booktabs', 'minimal_borderless', 'striped_grid'])
+  .describe('Table visual aesthetic: executive_filled (shaded header + horizontal rules), academic_booktabs (zero vertical lines, Springer/IEEE style), minimal_borderless, or striped_grid.');
 
 export const paletteOverrideSchema = z
   .object({
@@ -161,6 +168,7 @@ export const composableBlockSchema = z.discriminatedUnion('type', [
     borderColorHex: z.string().optional(),
     fontFamily: z.string().optional(),
     fontSizePt: z.number().positive().max(36).optional(),
+    tableStyleVariant: tableStyleVariantSchema.optional().default('executive_filled'),
   }),
   z.object({
     type: z.literal('callout'),

@@ -9,8 +9,11 @@ description: Publication-grade Arabic and bilingual Microsoft Word page architec
 Guides the visual design, page geometry, typographic hierarchy, and structural composition of publication-grade Arabic and bilingual `.docx` documents via `mcp-word-ar` (`word_plan_document` → `word_compose_document` / `word_create_document` → Stage 3 enrichment).
 
 ## Decision Workflow (Stages 1–3)
-1. **Ground the Archetype, Discipline, WCAG Contrast & Alignment (Stage 1)**: Call `word_plan_document` to get one of **9 archetypes**, **7 themes** (`hardenThemePaletteContrast`), **12 discipline registers**, `contrastAudit`, `typographyReasoning`, `fontAvailability`, `bespokeDesignDirector`, and `userAlignmentBrief` (Pre-Build Alignment Card & Post-Build Review Checklist).
-2. **Synthesize Rich Multi-Element Layouts (17 OOXML Blocks + 10 Python Visuals)**:
+1. **Ground the Archetype, Discipline, WCAG Contrast, Corpus Benchmarks & Alignment (Stage 1)**: Call `word_plan_document` to get one of **9 archetypes**, **10 WCAG-hardened themes** (`hardenThemePaletteContrast`, incl. `journal_springer_ar`, `consulting_mckinsey`, `heritage_manuscript`), **12 discipline registers**, `contrastAudit`, `typographyReasoning`, `fontAvailability`, `bespokeDesignDirector` (incl. `recommendedTableStyle`), and `userAlignmentBrief`. Consult `word://design/corpus-benchmarks` for empirical norms from 178 real-world templates.
+2. **Synthesize Rich Multi-Element Layouts (17 OOXML Blocks + 4 Table Styles + Dual-Sided Chrome + 10 Python Visuals)**:
+   - Choose `tableStyleVariant` intentionally: `academic_booktabs` (zero vertical lines) for scholarly journals & monographs, `executive_filled` for reports/Malzamas, `minimal_borderless` for editorial schedules, `striped_grid` for legal/compliance tables.
+   - Use dual-sided tab-stopped headers (`headerSecondaryText`) and `footerStyle: "dual_sided"` for polished reports and peer-reviewed journals.
+   - Generated `.docx` archives automatically embed native `word/theme/theme1.xml`, `compatibilityMode="15"`, and branded `TOC1–TOC3` styles.
    - Mix complementary primitives whenever the subject benefits: `kpiGrid`, `statBar`, `timeline`, `pullQuote`, `checklist`, `codeBlock`, `multiColumnCards`, `twoColumnComparison`, `keyValueMeta`, and 8 `callout` variants.
    - Use **Python Visual Studio (`word_generate_visual`)** for crisp Arabic-shaped `bar_chart`, `line_chart`, `donut_chart`, `radar_chart`, `matrix_2x2`, `timeline_graphic`, `grouped_comparison`, `process_flow`, `architecture_diagram`, and geometric `cover_banner`.
    - Every theme/override is checked against **WCAG 2.1 contrast** (`>= 7.0:1` body ink on white, `>= 4.5:1` headings & white-on-primary headers).

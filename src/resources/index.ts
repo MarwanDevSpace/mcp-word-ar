@@ -3,6 +3,7 @@ import path from 'node:path';
 import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { getConfig, getPackageRoot } from '../config/index.js';
 import { DOCUMENT_ARCHETYPES } from '../design/archetypes.js';
+import { CORPUS_BENCHMARKS } from '../design/corpus_benchmarks.js';
 import { DISCIPLINE_REGISTERS } from '../design/discipline_registers.js';
 import { listThemes } from '../design/themes.js';
 import { ARABIC_FONT_REGISTRY, PAGE_SIZES_DXA } from '../design/typography.js';
@@ -71,7 +72,7 @@ export function registerAllWordResources(server: McpServer): void {
     'word://master/Word.md',
     {
       title: 'Word.md — Master Operating Charter & Tool Routing Link',
-      description: 'Authoritative bilingual operating charter (Word.md) unifying all 17 mcp-word-ar v2.1.0 tools, anti-AI-slop bespoke design architecture, Python Visual Studio, Nano Banana art direction, Arabic/multilingual prose discipline, and visual QA workflow.',
+      description: 'Authoritative bilingual operating charter (Word.md) unifying all 17 mcp-word-ar v2.3.0 tools, 10 WCAG-hardened themes, real theme1.xml, compatibilityMode="15", TOC1-3 styles, 4 table aesthetics, dual-sided tab-stopped chrome, Python Visual Studio, Nano Banana art direction, and visual QA workflow.',
       mimeType: 'text/markdown',
     },
     async (uri) => {
@@ -122,8 +123,8 @@ export function registerAllWordResources(server: McpServer): void {
     'design-themes-and-palettes',
     'word://design/themes-and-palettes',
     {
-      title: 'Publication-Grade Arabic Page Design System (7 Themes, Fonts & Geometry)',
-      description: 'All 7 editorial page design themes (including malzama_modern), curated palettes, installed-safe Arabic-Latin font pairings, typographic scales, and exact ECMA-376 page dimensions.',
+      title: 'Publication-Grade Arabic Page Design System (10 Themes, Fonts & Geometry)',
+      description: 'All 10 editorial WCAG-hardened page design themes (including malzama_modern, journal_springer_ar, consulting_mckinsey, heritage_manuscript), curated palettes, installed-safe Arabic-Latin font pairings, typographic scales, and exact ECMA-376 page dimensions.',
       mimeType: 'application/json',
     },
     async (uri) => ({
@@ -237,6 +238,26 @@ export function registerAllWordResources(server: McpServer): void {
             null,
             2
           ),
+        },
+      ],
+    })
+  );
+
+  // 8. Empirical Reference Corpus Benchmarks (178 Real-World Assets)
+  server.registerResource(
+    'corpus-benchmarks',
+    'word://design/corpus-benchmarks',
+    {
+      title: 'Empirical Word Design Benchmarks (178 Real-World Reference Assets)',
+      description: 'Distilled typography, margin, table aesthetic, theme1.xml, compatibilityMode, TOC1-3, and Arabic skill consensus metrics analyzed from 116 validated .docx/.dotx files, 40 official Microsoft Office .thmx themes, and 22 Arabic Word skill notes.',
+      mimeType: 'application/json',
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'application/json',
+          text: JSON.stringify(CORPUS_BENCHMARKS, null, 2),
         },
       ],
     })

@@ -65,9 +65,9 @@ describe('Contract: MCP Protocol Compliance, Resources, Prompts & dist/ Binary S
     }
   });
 
-  it('returns real content (ZERO stubs) for all 7 registered MCP Resources', async () => {
+  it('returns real content (ZERO stubs) for all 8 registered MCP Resources', async () => {
     const { resources } = await client.listResources();
-    expect(resources.length).toBe(7);
+    expect(resources.length).toBe(8);
 
     const uris = resources.map((r) => r.uri);
     expect(uris).toContain('word://master/Word.md');
@@ -77,6 +77,7 @@ describe('Contract: MCP Protocol Compliance, Resources, Prompts & dist/ Binary S
     expect(uris).toContain('word://ooxml/arabic-bidi-spec');
     expect(uris).toContain('word://skills/catalog');
     expect(uris).toContain('word://linguistics/discipline-registers');
+    expect(uris).toContain('word://design/corpus-benchmarks');
 
     for (const r of resources) {
       const readRes = await client.readResource({ uri: r.uri });

@@ -3,6 +3,21 @@
 All notable changes to **`mcp-word-ar`** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - 2026-12-24
+
+### Empirical 178-Asset Reference Corpus Calibration & Native Office Craft
+- **Analyzed 178 Real-World Reference Assets** (`Bench/reference_corpus/`, untracked in git):
+  - **116** unique SHA-256-deduplicated, ZIP/XML-validated `.docx`/`.dotx` templates across academic, business report, Arabic, bilingual, and resume libraries.
+  - **40** official local Microsoft Office `.thmx`/`.dotx` themes (`Office Theme`, `Slice`, `Gallery`, `Ion Boardroom`, `Facet`, `Wisp`).
+  - **22** markdown design & RTL engineering notes from 6 top open-source Arabic Word skill repos.
+- **Genuine `word/theme/theme1.xml` (`src/ooxml/package.ts`)**: Generates full ECMA-376 color & font scheme (`majorFont`/`minorFont` with `<a:latin>` & `<a:cs>`), registered in `[Content_Types].xml` and `word/_rels/document.xml.rels` (`rId5`) — matching `94.8%` of real-world Word documents.
+- **Modern Word Engine (`compatibilityMode="15"`)**: Emitted in `word/settings.xml` matching Word 2013–365 layout behavior (`67/102` modern corpus docs).
+- **Branded `TOC1`, `TOC2`, and `TOC3` Styles**: Custom dot-leader paragraph styles matching theme typography & hierarchy.
+- **3 New Corpus-Inspired WCAG-Hardened Themes (`7` → `10`)**: `journal_springer_ar`, `consulting_mckinsey`, and `heritage_manuscript`.
+- **4 Explicit Table Aesthetics (`tableStyleVariant`)**: `executive_filled`, `academic_booktabs` (thick top/bottom + mid-rule, ZERO vertical lines), `minimal_borderless`, and `striped_grid`, recommended automatically by `bespokeDesignDirector.recommendedTableStyle`.
+- **Dual-Sided Tab-Stopped Running Chrome**: Added `headerSecondaryText` on `buildHeaderXml` and `footerStyle: "classic" | "dual_sided"` on `buildFooterXml`, wired across `word_compose_document` and `word_configure_chrome`.
+- **8th MCP Resource `word://design/corpus-benchmarks`** (`src/design/corpus_benchmarks.ts`): Exposes distilled empirical benchmarks directly to AI agents.
+
 ## [2.2.0] - 2026-12-24
 
 ### Design Intelligence, 12-Discipline Eloquence & Rich Multi-Element Synthesis

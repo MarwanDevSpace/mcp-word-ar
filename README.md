@@ -5,7 +5,7 @@
 # `mcp-word-ar` — خادم وميثاق هندسة مستندات وورد العربية الاحترافية
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.2.0-1B365D.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-2.3.0-1B365D.svg)](package.json)
 [![Node Version](https://img.shields.io/badge/node-%3E%3D18.18.0-brightgreen.svg)](https://nodejs.org/)
 [![MCP SDK](https://img.shields.io/badge/MCP%20SDK-1.32.x-6B21A8.svg)](https://modelcontextprotocol.io)
 [![Author](https://img.shields.io/badge/Author-MarwanDevSpace-orange.svg)](https://github.com/MarwanDevSpace)
@@ -16,9 +16,12 @@
 
 ---
 
-## لماذا `mcp-word-ar` (`v2.2.0`)؟
+## لماذا `mcp-word-ar` (`v2.3.0`)؟
 
-بُني **`mcp-word-ar`** من الصفر كنسخة مطوّرة جذرياً ومستقلة تماماً عن الجيل السابق لتجاوز كل قيود التحرير السطحي والوصول إلى مستوى **دور النشر والمؤسسات الرسمية**:
+بُني **`mcp-word-ar`** من الصفر كنسخة مطوّرة جذرياً ومستقلة تماماً عن الجيل السابق، ومعايَر ميدانياً في `v2.3.0` عبر تحليل **178 مرجع وورد حقيقي** (**116 ملف `.docx`/`.dotx`**، و**40 ثيماً رسمياً من Microsoft Office `.thmx`**، و**22 مرجع مهارات عربية مفتوحة المصدر**):
+
+- **بنية Microsoft Office أصيلة (`theme1.xml` + `compatibilityMode="15"` + `TOC1–TOC3`)**: تسجيل حقيقي لـ `word/theme/theme1.xml` بألوان وخطوط الثيم، وتفعيل محرك Word 2013–365 الحديث، وأنماط فهرس `TOC1–TOC3` مخصصة بعلامات تبويب منقوطة.
+- **١٠ ثيمات WCAG 2.1 + ٤ جماليات جداول + ترويسات ثنائية الأطراف**: تشمل `journal_springer_ar` و`consulting_mckinsey` و`heritage_manuscript`، مع `tableStyleVariant` (`academic_booktabs` بلا خطوط عمودية، `executive_filled`، `minimal_borderless`، `striped_grid`) و`headerSecondaryText` / `footerStyle: "dual_sided"`.
 
 - **تعديل موضعي حقيقي بلا فقدان بيانات (True In-Place OOXML DOM)**: فتح وتعديل أي ملف `.docx` موجود على القرص مع الحفاظ التام على محتواه وأنماطه ووسائطه وحواشيه وعلاقاته.
 - **تمنطق تصميمي وتباين رياضي `WCAG 2.1` + ١٢ اختصاصاً لغوياً (`word://linguistics/discipline-registers`)**: فحص وتحصين تلقائي لنسب التباين (`>= 7.0:1` للمتن، `>= 4.5:1` للعناوين واللافتات)، وكشف الخطوط المثبّتة، وقواعد بلاغية للعربية والإنجليزية والفرنسية والألمانية والإسبانية، وبروتوكول مراجعة منضبطة قبل وبعد البناء.
@@ -81,10 +84,10 @@ npx -y mcp-word-ar --print-charter > Word.md
 
 ## English Overview
 
-**`mcp-word-ar` (`v2.0.0`)** is a publication-grade Model Context Protocol (MCP) server for Arabic, English, and bilingual Microsoft Word (`.docx`) engineering. Built on `@modelcontextprotocol/sdk@1.32.x`, `zod@4`, `jszip`, and a dedicated ECMA-376 OOXML engine, it provides:
-- **16 sequentially ordered tools** across 6 deterministic stages with strict `camelCase` parameters, runtime-validated `outputSchema`, and compliant `ToolAnnotations` (`*Hint`).
-- **6 live MCP Resources** (including `word://master/Word.md`, design themes, archetypes, OOXML spec, skills catalog, and live workspace index) and **6 guided MCP Prompts**.
-- **True non-destructive in-place editing** of any existing `.docx` archive, **split-run-aware find & replace**, **real OOXML footnotes with RTL separator**, **Arabic-Indic & Abjad lists**, and **real multi-backend visual rendering** (Microsoft Word COM / LibreOffice → PDF → PyMuPDF / pypdfium2 / pdftoppm).
+**`mcp-word-ar` (`v2.3.0`)** is a corpus-calibrated, publication-grade Model Context Protocol (MCP) server for Arabic, English, and bilingual Microsoft Word (`.docx`) engineering. Built on `@modelcontextprotocol/sdk@1.32.x`, `zod@4`, `jszip`, and a dedicated ECMA-376 OOXML engine calibrated against **178 real-world reference assets**, it provides:
+- **17 sequentially ordered tools** across 6 deterministic stages with strict `camelCase` parameters, runtime-validated `outputSchema`, and compliant `ToolAnnotations` (`*Hint`).
+- **8 live MCP Resources** (including `word://master/Word.md`, `word://design/corpus-benchmarks`, `word://linguistics/discipline-registers`, design themes, archetypes, OOXML spec, skills catalog, and live workspace index) and **6 guided MCP Prompts**.
+- **Native Office craft**: genuine `word/theme/theme1.xml`, `compatibilityMode="15"`, branded `TOC1–TOC3` styles, **10 WCAG-hardened themes**, **4 table aesthetics** (`executive_filled`, `academic_booktabs`, `minimal_borderless`, `striped_grid`), **dual-sided tab-stopped headers/footers**, **17 OOXML blocks**, and **10 Python Visual Studio generators**.
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "name": "mcp-word-ar",
-  "version": "2.2.0",
-  "description": "Design-intelligent Arabic & multilingual Microsoft Word (.docx) MCP server: 6-stage pipeline (17 tools), 7 resources (incl. 12 discipline eloquence registers), WCAG 2.1 contrast hardening, 6 cover architectures, 17 OOXML blocks (timeline, statBar, pullQuote, checklist, codeBlock, multiColumnCards), 10 Arabic-shaped Python Visual Studio generators, per-list restart fix, and multi-backend visual page QA.",
+  "version": "2.3.0",
+  "description": "Corpus-calibrated, design-intelligent Arabic & multilingual Microsoft Word (.docx) MCP server: 6-stage pipeline (17 tools), 8 resources (incl. 178-asset corpus benchmarks & 12 discipline registers), 10 WCAG-hardened themes, genuine theme1.xml, compatibilityMode=15, custom TOC1-3 styles, 4 table aesthetics, dual-sided tab-stopped chrome, 17 OOXML blocks, 10 Python Visual Studio generators, and multi-backend visual page QA.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

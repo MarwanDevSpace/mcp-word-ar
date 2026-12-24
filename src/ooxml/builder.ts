@@ -101,6 +101,12 @@ export interface TableRowSpec {
   bold?: boolean;
 }
 
+export type TableStyleVariant =
+  | 'executive_filled'
+  | 'academic_booktabs'
+  | 'minimal_borderless'
+  | 'striped_grid';
+
 export interface TableBlockSpec {
   type: 'table';
   columns: TableColumnSpec[];
@@ -113,6 +119,7 @@ export interface TableBlockSpec {
   borderColorHex?: string;
   fontFamily?: string;
   fontSizePt?: number;
+  tableStyleVariant?: TableStyleVariant;
 }
 
 export interface CalloutBlockSpec {
@@ -625,6 +632,7 @@ export function buildTableXml(
   contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
 ): string {
   const isRtl = spec.isRtl ?? true;
+  const variant: TableStyleVariant = spec.tableStyleVariant ?? 'executive_filled';
   const headerFill = sanitizeHexColor(spec.headerFillHex, theme.colors.primary);
   const zebraTint = sanitizeHexColor(spec.zebraTintHex, theme.colors.surfaceLight);
   const borderColor = sanitizeHexColor(spec.borderColorHex, theme.colors.borderSubtle);
@@ -636,19 +644,78 @@ export function buildTableXml(
     return 100 / colCount;
   });
 
+  // Resolve table border grammar from empirical corpus archetypes
+  let tblBordersXml: string;
+  let effectiveHeaderFill: string;
+  let effectiveHeaderTextColor: string;
+  let headerCellBottomRuleXml = '';
+  let useZebra = false;
+
+  switch (variant) {
+    case 'academic_booktabs':
+      // Classic Springer / Elsevier / LaTeX booktabs: thick top & bottom, medium mid-rule, ZERO vertical lines
+      tblBordersXml = `
+        <w:top w:val="single" w:sz="12" w:space="0" w:color="${headerFill}"/>
+        <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:bottom w:val="single" w:sz="12" w:space="0" w:color="${headerFill}"/>
+        <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
+      effectiveHeaderFill = 'F8FAFC';
+      effectiveHeaderTextColor = headerFill;
+      headerCellBottomRuleXml = `<w:tcBorders><w:bottom w:val="single" w:sz="8" w:space="0" w:color="${headerFill}"/></w:tcBorders>`;
+      useZebra = false;
+      break;
+    case 'minimal_borderless':
+      // Clean editorial magazine / consulting schedule with crisp accent header text and hairline horizontal dividers
+      tblBordersXml = `
+        <w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:bottom w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
+        <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
+        <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
+      effectiveHeaderFill = 'FFFFFF';
+      effectiveHeaderTextColor = theme.colors.accent;
+      headerCellBottomRuleXml = `<w:tcBorders><w:bottom w:val="single" w:sz="8" w:space="0" w:color="${theme.colors.accent}"/></w:tcBorders>`;
+      useZebra = false;
+      break;
+    case 'striped_grid':
+      // Full clean hairline grid ideal for legal schedules, compliance matrices, and financial statements
+      tblBordersXml = `
+        <w:top w:val="single" w:sz="10" w:space="0" w:color="${headerFill}"/>
+        <w:left w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
+        <w:bottom w:val="single" w:sz="10" w:space="0" w:color="${headerFill}"/>
+        <w:right w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
+        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>`;
+      effectiveHeaderFill = headerFill;
+      effectiveHeaderTextColor = 'FFFFFF';
+      useZebra = true;
+      break;
+    case 'executive_filled':
+    default:
+      // McKinsey / consulting executive standard: solid shaded header, horizontal rules only, subtle zebra tint
+      tblBordersXml = `
+        <w:top w:val="single" w:sz="10" w:space="0" w:color="${headerFill}"/>
+        <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:bottom w:val="single" w:sz="10" w:space="0" w:color="${headerFill}"/>
+        <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
+        <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
+      effectiveHeaderFill = headerFill;
+      effectiveHeaderTextColor = 'FFFFFF';
+      useZebra = true;
+      break;
+  }
+
   const tblPr = `
     <w:tblPr>
       <w:tblW w:w="5000" w:type="pct"/>
       ${isRtl ? '<w:bidiVisual/>' : ''}
       <w:jc w:val="center"/>
       <w:tblInd w:w="0" w:type="dxa"/>
-      <w:tblBorders>
-        <w:top w:val="single" w:sz="10" w:space="0" w:color="${headerFill}"/>
-        <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
-        <w:bottom w:val="single" w:sz="10" w:space="0" w:color="${headerFill}"/>
-        <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
-        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
-        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
+      <w:tblBorders>${tblBordersXml}
       </w:tblBorders>
       <w:tblCellMar>
         <w:top w:w="110" w:type="dxa"/>
@@ -665,12 +732,15 @@ export function buildTableXml(
   const headerCells = spec.columns
     .map((col, idx) => {
       const pctUnits = Math.round(normalizedWidthsPct[idx] * 50);
+      const cellJc = variant === 'academic_booktabs' || variant === 'minimal_borderless'
+        ? mapJcValue(col.alignment ?? 'start', isRtl)
+        : 'center';
       const run = buildRunXml(
         {
           text: col.header,
           fontFamily: spec.fontFamily || theme.fonts.arabicHeading,
           fontSizePt: spec.fontSizePt ?? theme.scalePt.tableHeader,
-          colorHex: 'FFFFFF',
+          colorHex: effectiveHeaderTextColor,
           bold: true,
           direction: isRtl ? 'rtl' : 'ltr',
         },
@@ -682,11 +752,12 @@ export function buildTableXml(
       <w:tc>
         <w:tcPr>
           <w:tcW w:w="${pctUnits}" w:type="pct"/>
-          <w:shd w:val="clear" w:color="auto" w:fill="${headerFill}"/>
+          ${headerCellBottomRuleXml}
+          <w:shd w:val="clear" w:color="auto" w:fill="${effectiveHeaderFill}"/>
           <w:vAlign w:val="center"/>
         </w:tcPr>
         <w:p>
-          <w:pPr><w:keepNext/><w:keepLines/>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="20" w:after="20"/><w:jc w:val="center"/></w:pPr>
+          <w:pPr><w:keepNext/><w:keepLines/>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="20" w:after="20"/><w:jc w:val="${cellJc}"/></w:pPr>
           ${run}
         </w:p>
       </w:tc>`;
@@ -697,11 +768,18 @@ export function buildTableXml(
 
   const bodyRows = spec.rows
     .map((row, rowIdx) => {
+      const isLastRow = rowIdx === spec.rows.length - 1;
       const fill = row.backgroundColor
         ? sanitizeHexColor(row.backgroundColor, zebraTint)
-        : rowIdx % 2 === 1
+        : useZebra && rowIdx % 2 === 1
           ? zebraTint
           : 'FFFFFF';
+      const booktabsFirstBodyTop =
+        variant === 'academic_booktabs' && rowIdx === 0
+          ? `<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="${headerFill}"/></w:tcBorders>`
+          : variant === 'academic_booktabs' && isLastRow
+            ? `<w:tcBorders><w:bottom w:val="single" w:sz="12" w:space="0" w:color="${headerFill}"/></w:tcBorders>`
+            : '';
 
       const cells = spec.columns
         .map((col, colIdx) => {
@@ -725,6 +803,7 @@ export function buildTableXml(
         <w:tc>
           <w:tcPr>
             <w:tcW w:w="${pctUnits}" w:type="pct"/>
+            ${booktabsFirstBodyTop}
             <w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>
             <w:vAlign w:val="center"/>
           </w:tcPr>
@@ -1628,14 +1707,22 @@ export function buildImageParagraphXml(options: {
  */
 export function buildHeaderXml(options: {
   headerText?: string;
+  headerSecondaryText?: string;
   watermarkText?: string;
   isRtl: boolean;
   showDivider?: boolean;
+  contentWidthDxa?: number;
   theme: PageDesignTheme;
 }): string {
   const { isRtl, theme } = options;
+  const widthDxa = options.contentWidthDxa ?? DEFAULT_CONTENT_WIDTH_DXA;
+  const hasDual = Boolean(options.headerText && options.headerSecondaryText);
   const borderXml = options.showDivider !== false
     ? `<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="${theme.colors.borderSubtle}"/></w:pBdr>`
+    : '';
+  // Note ECMA-376 tab order inside <w:pPr>: pStyle -> pBdr -> tabs -> bidi -> jc
+  const tabsXml = hasDual
+    ? `<w:tabs><w:tab w:val="right" w:pos="${widthDxa}"/></w:tabs>`
     : '';
 
   const textRun = options.headerText
@@ -1644,11 +1731,25 @@ export function buildHeaderXml(options: {
           text: options.headerText,
           fontSizePt: theme.scalePt.headerFooter,
           colorHex: theme.colors.textMuted,
+          bold: hasDual,
           direction: isRtl ? 'rtl' : 'ltr',
         },
         theme,
         isRtl
       )
+    : '';
+
+  const secondaryRun = options.headerSecondaryText
+    ? `${hasDual ? '<w:r><w:tab/></w:r>' : ''}${buildRunXml(
+        {
+          text: options.headerSecondaryText,
+          fontSizePt: theme.scalePt.headerFooter,
+          colorHex: theme.colors.accent,
+          direction: detectTextDirection(options.headerSecondaryText),
+        },
+        theme,
+        isRtl
+      )}`
     : '';
 
   const watermarkRun = options.watermarkText
@@ -1658,24 +1759,36 @@ export function buildHeaderXml(options: {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
   <w:p>
-    <w:pPr><w:pStyle w:val="Header"/>${borderXml}${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>
-    ${textRun}${watermarkRun}
+    <w:pPr><w:pStyle w:val="Header"/>${borderXml}${tabsXml}${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>
+    ${textRun}${secondaryRun}${watermarkRun}
   </w:p>
 </w:hdr>`;
 }
 
 export type PageNumberStyle = 'arabic_of_total' | 'dash_page' | 'english_of_total' | 'none';
+export type FooterStyleVariant = 'classic' | 'dual_sided';
 
 export function buildFooterXml(options: {
   footerText?: string;
+  footerStyle?: FooterStyleVariant;
   pageNumberStyle: PageNumberStyle;
   isRtl: boolean;
   showDivider?: boolean;
+  contentWidthDxa?: number;
   theme: PageDesignTheme;
 }): string {
   const { isRtl, theme } = options;
+  const widthDxa = options.contentWidthDxa ?? DEFAULT_CONTENT_WIDTH_DXA;
+  const isDual =
+    options.footerStyle === 'dual_sided' &&
+    Boolean(options.footerText) &&
+    options.pageNumberStyle !== 'none';
+
   const borderXml = options.showDivider !== false
     ? `<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="${theme.colors.borderSubtle}"/></w:pBdr>`
+    : '';
+  const tabsXml = isDual
+    ? `<w:tabs><w:tab w:val="right" w:pos="${widthDxa}"/></w:tabs>`
     : '';
 
   const mkRun = (txt: string, rtl = isRtl) =>
@@ -1690,7 +1803,11 @@ export function buildFooterXml(options: {
 
   const runs: string[] = [];
   if (options.footerText) {
-    runs.push(mkRun(options.pageNumberStyle !== 'none' ? `${options.footerText}  |  ` : options.footerText));
+    if (isDual) {
+      runs.push(mkRun(options.footerText), '<w:r><w:tab/></w:r>');
+    } else {
+      runs.push(mkRun(options.pageNumberStyle !== 'none' ? `${options.footerText}  |  ` : options.footerText));
+    }
   }
 
   if (options.pageNumberStyle === 'arabic_of_total') {
@@ -1701,10 +1818,12 @@ export function buildFooterXml(options: {
     runs.push(mkRun('Page ', false), mkField('PAGE'), mkRun(' of ', false), mkField('NUMPAGES'));
   }
 
+  const jcVal = isDual ? (isRtl ? 'start' : 'left') : 'center';
+
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:p>
-    <w:pPr><w:pStyle w:val="Footer"/>${borderXml}${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:jc w:val="center"/></w:pPr>
+    <w:pPr><w:pStyle w:val="Footer"/>${borderXml}${tabsXml}${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:jc w:val="${jcVal}"/></w:pPr>
     ${runs.join('')}
   </w:p>
 </w:ftr>`;

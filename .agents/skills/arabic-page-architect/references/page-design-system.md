@@ -16,9 +16,18 @@ Arabic Naskh/Editorial fonts have smaller optical x-height than Latin Sans fonts
 | `modern_executive` | `Cairo` | `11.5 pt` | `Segoe UI` | `1.30×` | Crisp geometric corporate scannability |
 | `royal_diwani` | `Sakkal Majalla` | `14.5 pt` | `Calibri` | `1.25×` | Dignified ministerial & official khatab |
 | `legal_formal` | `Simplified Arabic` | `13.5 pt` | `Times New Roman` | `1.25×` | High-contrast courtroom & contract clarity |
-| `bilingual_tech` | `IBM Plex Sans Arabic` | `11.0 pt` | `Segoe UI` | `1.35×` | Matched optical weight for mixed Arabic/English |
+| `bilingual_tech` | `Cairo` + `Dubai` | `11.0 pt` | `Segoe UI` | `1.35×` | Matched optical weight (installed-safe, zero tofu) |
+| `malzama_modern` | `Cairo` + `Dubai` | `11.5 pt` | `Segoe UI` | `1.30×` | University lecture handouts & exam prep |
+| `journal_springer_ar` | `Amiri` | `11.5 pt` | `Georgia` | `1.30×` | Scholarly journal with `academic_booktabs` tables |
+| `consulting_mckinsey` | `Cairo` | `11.0 pt` | `Segoe UI` | `1.28×` | Strategy consulting report (`Slice`-inspired `#052F61`) |
+| `heritage_manuscript` | `Amiri` | `13.5 pt` | `Georgia` | `1.40×` | Classical monographs, literary & heritage editions |
 
 > **Diacritic Clearance Rule**: Arabic Tashkeel (fatha, damma, kasra, shadda) and stacked ligatures clip if line spacing drops below `1.20×` (`288 twips`). Always keep body line spacing between `1.25×` and `1.45×`.
+
+### Empirical Corpus Defaults (178 Real-World Reference Assets)
+- Always emit genuine `word/theme/theme1.xml` (94.8% adoption), `compatibilityMode="15"` (Word 2013–365), and custom `TOC1–TOC3` dot-leader styles.
+- Median margins: `2.54 cm` all around for Arabic/bilingual; `2.5 cm` top/bottom & `3.0 cm` left/right for English academic docs.
+- Table aesthetic grammar (`tableStyleVariant`): `academic_booktabs` (scholarly, zero vertical lines), `executive_filled` (consulting/KPI), `minimal_borderless` (editorial), `striped_grid` (legal/compliance).
 
 ## 3. Cover Page Anatomy (When `coverPage` Is Used)
 A high-craft cover page follows a strict vertical rhythm:

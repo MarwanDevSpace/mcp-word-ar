@@ -508,6 +508,7 @@ export interface BespokeDesignDirectorPlan {
   recommendedCoverLayout: CoverLayoutId;
   recommendedPaletteOverride: PaletteOverride;
   recommendedHeadingVariant: HeadingStyleVariant;
+  recommendedTableStyle: 'executive_filled' | 'academic_booktabs' | 'minimal_borderless' | 'striped_grid';
   recommendedBannerMotif: TopicDomainProfile['recommendedBannerMotif'];
   recommendedVisualBlocks: string[];
   recommendedPythonVisuals: string[];
@@ -694,12 +695,20 @@ export function planDocumentFromBrief(
 
   const nanoBananaRecommended = !isRestrainedFormal;
 
+  const recommendedTableStyle: BespokeDesignDirectorPlan['recommendedTableStyle'] =
+    selected.id === 'academic_research' || selected.id === 'book_monograph'
+      ? 'academic_booktabs'
+      : selected.id === 'legal_contract'
+        ? 'striped_grid'
+        : 'executive_filled';
+
   const bespokeDesignDirector: BespokeDesignDirectorPlan = {
     detectedDomain: domain.id,
     domainLabel: discipline.nameEn,
     recommendedCoverLayout: selected.recommendedCoverLayout,
     recommendedPaletteOverride: shouldApplyDomainPalette ? discipline.paletteOverride : {},
     recommendedHeadingVariant: isRestrainedFormal ? 'classic' : domain.headingVariant,
+    recommendedTableStyle,
     recommendedBannerMotif: domain.recommendedBannerMotif,
     recommendedVisualBlocks,
     recommendedPythonVisuals: Array.from(new Set([...discipline.recommendedPythonVisuals, ...domain.recommendedVisuals])),

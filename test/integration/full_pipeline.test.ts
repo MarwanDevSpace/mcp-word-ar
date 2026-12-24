@@ -587,4 +587,125 @@ describe('Integration: Full 6-Stage Publication Pipeline & Non-Destructive In-Pl
     expect(auditData.renderBackend).toBe('word_com+pymupdf');
     expect(auditData.diagnostics.layoutIntegrityScore).toBeGreaterThanOrEqual(90);
   });
+
+  it('emits v2.3.0 native Office theme1.xml, compatibilityMode=15, TOC1-3 styles, academic_booktabs tables, and dual-sided tab-stopped chrome', async () => {
+    const v23Docx = path.join(tmpDir, 'v23_corpus_calibrated.docx');
+    const composeRes = await callJson('word_compose_document', {
+      filePath: v23Docx,
+      theme: 'journal_springer_ar',
+      coverPage: {
+        layout: 'academic_crest',
+        institution: 'المجلة العربية المحكّمة لهندسة النظم',
+        badgeText: 'PEER-REVIEWED',
+        title: 'معايرة هندسة مستندات Word العربية بمرجعية 178 وثيقة حقيقية',
+        subtitle: 'دراسة تطبيقية لأنماط الجداول الأكاديمية والترويسات ثنائية الأطراف',
+        author: 'مروان عبد الحافظ',
+        date: '2026',
+      },
+      includeToc: true,
+      headerFooter: {
+        headerText: 'المجلة العربية المحكّمة لهندسة النظم',
+        headerSecondaryText: 'المجلد 12 · العدد 4',
+        footerText: 'دراسة معايرة v2.3.0',
+        footerStyle: 'dual_sided',
+        pageNumberStyle: 'arabic_of_total',
+        differentFirstPage: true,
+      },
+      blocks: [
+        { type: 'heading', level: 1, text: 'أولاً: النتائج الإحصائية للمعايرة' },
+        {
+          type: 'table',
+          caption: 'جدول (1): مؤشرات تبنّي معايير OOXML في 116 ملفاً حقيقياً',
+          tableStyleVariant: 'academic_booktabs',
+          columns: [
+            { header: 'المعيار', widthPercent: 50 },
+            { header: 'النسبة', widthPercent: 25, alignment: 'center' },
+            { header: 'الحالة في v2.3.0', widthPercent: 25, alignment: 'center' },
+          ],
+          rows: [
+            { cells: ['وجود word/theme/theme1.xml', '94.8%', 'مدعوم أصيلاً'] },
+            { cells: ['محرك compatibilityMode="15"', '65.7%', 'مدعوم أصيلاً'] },
+            { cells: ['أنماط TOC1–TOC3 المخصصة', '6.0%', 'مدعوم أصيلاً'] },
+          ],
+        },
+        {
+          type: 'table',
+          caption: 'جدول (2): مصفوفة الامتثال بنمط striped_grid',
+          tableStyleVariant: 'striped_grid',
+          columns: [
+            { header: 'البند', widthPercent: 60 },
+            { header: 'التحقق', widthPercent: 40, alignment: 'center' },
+          ],
+          rows: [{ cells: ['عدم وجود خطوط عمودية في booktabs', 'متحقق'] }],
+        },
+      ],
+    });
+    expect(composeRes.isError).toBe(false);
+
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(fs.readFileSync(v23Docx));
+
+    // Native Office theme1.xml + relationships + Content_Types
+    const themeXml = zip.file('word/theme/theme1.xml');
+    expect(themeXml).toBeTruthy();
+    const themeText = await themeXml!.async('text');
+    expect(themeText).toContain('<a:theme');
+    expect(themeText).toContain('majorFont');
+    expect(themeText).toContain('Amiri');
+
+    const contentTypes = await zip.file('[Content_Types].xml')!.async('text');
+    expect(contentTypes).toContain('/word/theme/theme1.xml');
+    const rels = await zip.file('word/_rels/document.xml.rels')!.async('text');
+    expect(rels).toContain('relationships/theme');
+
+    // Modern Word 2013-365 compatibilityMode=15
+    const settingsXml = await zip.file('word/settings.xml')!.async('text');
+    expect(settingsXml).toContain('compatibilityMode');
+    expect(settingsXml).toContain('w:val="15"');
+
+    // Custom TOC1-TOC3 styles
+    const stylesXml = await zip.file('word/styles.xml')!.async('text');
+    expect(stylesXml).toContain('w:styleId="TOC1"');
+    expect(stylesXml).toContain('w:styleId="TOC2"');
+    expect(stylesXml).toContain('w:styleId="TOC3"');
+
+    // Dual-sided header & footer tab stops
+    const headerFiles = Object.keys(zip.files).filter((k) => /^word\/header\d*\.xml$/.test(k));
+    const footerFiles = Object.keys(zip.files).filter((k) => /^word\/footer\d*\.xml$/.test(k));
+    expect(headerFiles.length).toBeGreaterThan(0);
+    expect(footerFiles.length).toBeGreaterThan(0);
+    const hdrText = await zip.file(headerFiles[0])!.async('text');
+    const ftrText = await zip.file(footerFiles[0])!.async('text');
+    expect(hdrText).toContain('<w:tab/>');
+    expect(hdrText).toContain('المجلد 12');
+    expect(ftrText).toContain('<w:tab/>');
+
+    // Verify independent ECMA-376 validator + live Word COM render
+    const validatorScript = path.join(
+      process.cwd(),
+      '.agents',
+      'skills',
+      'ooxml-bidi-engineering',
+      'scripts',
+      'validate_docx_ooxml.py'
+    );
+    const pyOut = execFileSync('python', [validatorScript, v23Docx], { encoding: 'utf8' });
+    const pyReport = JSON.parse(pyOut) as { valid: boolean; stats: { pPrOrderViolations: number; brokenRelationships: number } };
+    expect(pyReport.valid).toBe(true);
+    expect(pyReport.stats.pPrOrderViolations).toBe(0);
+    expect(pyReport.stats.brokenRelationships).toBe(0);
+
+    const audit = await callJson('word_audit_and_render', { filePath: v23Docx, dpi: 150 });
+    expect(audit.isError).toBe(false);
+    const auditData = audit.envelope.data as {
+      renderedSuccessfully: boolean;
+      renderBackend: string;
+      diagnostics: { layoutIntegrityScore: number; bidiRightConflicts: number; brokenRelationships: number };
+    };
+    expect(auditData.renderedSuccessfully).toBe(true);
+    expect(auditData.renderBackend).toBe('word_com+pymupdf');
+    expect(auditData.diagnostics.bidiRightConflicts).toBe(0);
+    expect(auditData.diagnostics.brokenRelationships).toBe(0);
+    expect(auditData.diagnostics.layoutIntegrityScore).toBeGreaterThanOrEqual(90);
+  });
 });

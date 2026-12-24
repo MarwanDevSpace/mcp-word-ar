@@ -4,7 +4,7 @@ import { registerAllWordResources } from './resources/index.js';
 import { registerAllWordTools } from './tools/index.js';
 
 export const SERVER_NAME = 'mcp-word-ar';
-export const SERVER_VERSION = '2.2.0';
+export const SERVER_VERSION = '2.3.0';
 
 export function createWordArServer(): McpServer {
   const server = new McpServer(
@@ -19,7 +19,7 @@ export function createWordArServer(): McpServer {
         prompts: {},
       },
       instructions:
-        'mcp-word-ar v2.2.0 — Design-intelligent, discipline-aware Arabic & multilingual Microsoft Word (.docx) MCP server (17 tools, 7 resources including word://linguistics/discipline-registers, 6 cover layouts, 7 WCAG 2.1 contrast-hardened themes, 17 composable OOXML blocks, 10 Python Visual Studio chart/diagram generators, per-list startOverride restart, and disciplined Pre/Post user review protocol). Read word://master/Word.md first.',
+        'mcp-word-ar v2.3.0 — Corpus-calibrated, design-intelligent Arabic & multilingual Microsoft Word (.docx) MCP server (17 tools, 8 resources incl. word://design/corpus-benchmarks & word://linguistics/discipline-registers, 10 WCAG-hardened themes, genuine word/theme/theme1.xml, compatibilityMode="15", custom TOC1-3 styles, 4 tableStyleVariant aesthetics, dual-sided tab-stopped headers/footers, 6 cover layouts, 17 OOXML blocks, and 10 Python Visual Studio generators). Read word://master/Word.md first.',
     }
   );
 

@@ -74,24 +74,28 @@ def shape_text(text: str) -> str:
 
 
 def wrap_arabic_lines(text: str, max_chars: int = 26) -> str:
-    """Wraps words cleanly BEFORE Arabic reshaping so multi-line RTL labels never reverse line order."""
-    words = str(text).split()
-    if not words:
+    """Wraps words cleanly BEFORE Arabic reshaping while preserving explicit newline breaks."""
+    raw_lines = str(text).splitlines()
+    if not raw_lines:
         return ""
     lines = []
-    curr = []
-    curr_len = 0
-    for w in words:
-        add_len = len(w) + (1 if curr else 0)
-        if curr and curr_len + add_len > max_chars:
+    for raw_line in raw_lines:
+        words = raw_line.split()
+        if not words:
+            continue
+        curr = []
+        curr_len = 0
+        for w in words:
+            add_len = len(w) + (1 if curr else 0)
+            if curr and curr_len + add_len > max_chars:
+                lines.append(shape_text(" ".join(curr)))
+                curr = [w]
+                curr_len = len(w)
+            else:
+                curr.append(w)
+                curr_len += add_len
+        if curr:
             lines.append(shape_text(" ".join(curr)))
-            curr = [w]
-            curr_len = len(w)
-        else:
-            curr.append(w)
-            curr_len += add_len
-    if curr:
-        lines.append(shape_text(" ".join(curr)))
     return "\n".join(lines)
 
 
@@ -206,15 +210,6 @@ def render_bar_chart(spec: dict, out_path: str):
     w_px = int(spec.get("widthPx", 1500))
     h_px = int(spec.get("heightPx", 820))
 
-    fig, ax = plt.subplots(figsize=(w_px / dpi, h_px / dpi), dpi=dpi)
-    fig.subplots_adjust(left=0.09, right=0.95, top=0.73, bottom=0.19)
-
-    setup_clean_axes(fig, ax, pal, spec.get("title", ""), spec.get("subtitle", ""), spec.get("source", ""), is_rtl)
-
-    colors = make_series_colors(pal, len(series))
-    n_labels = len(labels)
-    n_series = len(series)
-    x = np.arange(n_labels)
     if is_rtl and orientation == "vertical":
         # Reverse order for intuitive RTL reading (first category on the right)
         labels_disp = [wrap_arabic_lines(l, 18) for l in reversed(labels)]
@@ -222,6 +217,24 @@ def render_bar_chart(spec: dict, out_path: str):
     else:
         labels_disp = [wrap_arabic_lines(l, 22) for l in labels]
         series_vals = [list(s.get("values", [])) for s in series]
+
+    left_margin = 0.09
+    if orientation == "horizontal":
+        max_line_len = max(
+            (len(ln) for lbl in labels_disp for ln in lbl.splitlines()),
+            default=8,
+        )
+        left_margin = min(0.32, max(0.18, 0.08 + max_line_len * 0.011))
+
+    fig, ax = plt.subplots(figsize=(w_px / dpi, h_px / dpi), dpi=dpi)
+    fig.subplots_adjust(left=left_margin, right=0.95, top=0.73, bottom=0.19)
+
+    setup_clean_axes(fig, ax, pal, spec.get("title", ""), spec.get("subtitle", ""), spec.get("source", ""), is_rtl)
+
+    colors = make_series_colors(pal, len(series))
+    n_labels = len(labels)
+    n_series = len(series)
+    x = np.arange(n_labels)
 
     tick_fp = get_mpl_font(9.5, bold=False)
     val_fp = get_mpl_font(9.0, bold=True)

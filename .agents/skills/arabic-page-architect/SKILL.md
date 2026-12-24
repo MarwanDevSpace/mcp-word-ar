@@ -9,12 +9,11 @@ description: Publication-grade Arabic and bilingual Microsoft Word page architec
 Guides the visual design, page geometry, typographic hierarchy, and structural composition of publication-grade Arabic and bilingual `.docx` documents via `mcp-word-ar` (`word_plan_document` → `word_compose_document` / `word_create_document` → Stage 3 enrichment).
 
 ## Decision Workflow (Stages 1–3)
-1. **Ground the Archetype & Bespoke Identity (Stage 1)**: Call `word_plan_document` with the user's brief to select from **9 archetypes** (including `study_malzama`) and **7 themes** (including `malzama_modern`) plus `bespokeDesignDirector` (`coverLayout`, domain `paletteOverride`, `headingVariant`, Python visual recipes, and Nano Banana editorial art direction).
-2. **Avoid Generic "AI-Slop" Sameness**:
-   - Choose the matching **cover layout** (`academic_crest`, `editorial_hero`, `malzama_modern`, `tech_blueprint`, `executive_split`, `minimal_typographic`) — never reuse one layout across genres.
-   - Apply topic-specific `paletteOverride` even when the user prompt is brief/underspecified.
-   - Use **Python Visual Studio (`word_generate_visual`)** to produce crisp Arabic-shaped `bar_chart`, `line_chart`, `donut_chart`, `process_flow`, `architecture_diagram`, or geometric `cover_banner` PNGs directly in `assets/`.
-   - Use **Nano Banana (`image-generator`)** selectively for editorial covers/conceptual art (NO baked-in text, exact theme hex colors, `16:9` aspect ratio); avoid decorative artwork on legal contracts, official letters, and meeting minutes.
+1. **Ground the Archetype, Discipline, WCAG Contrast & Alignment (Stage 1)**: Call `word_plan_document` to get one of **9 archetypes**, **7 themes** (`hardenThemePaletteContrast`), **12 discipline registers**, `contrastAudit`, `typographyReasoning`, `fontAvailability`, `bespokeDesignDirector`, and `userAlignmentBrief` (Pre-Build Alignment Card & Post-Build Review Checklist).
+2. **Synthesize Rich Multi-Element Layouts (17 OOXML Blocks + 10 Python Visuals)**:
+   - Mix complementary primitives whenever the subject benefits: `kpiGrid`, `statBar`, `timeline`, `pullQuote`, `checklist`, `codeBlock`, `multiColumnCards`, `twoColumnComparison`, `keyValueMeta`, and 8 `callout` variants.
+   - Use **Python Visual Studio (`word_generate_visual`)** for crisp Arabic-shaped `bar_chart`, `line_chart`, `donut_chart`, `radar_chart`, `matrix_2x2`, `timeline_graphic`, `grouped_comparison`, `process_flow`, `architecture_diagram`, and geometric `cover_banner`.
+   - Every theme/override is checked against **WCAG 2.1 contrast** (`>= 7.0:1` body ink on white, `>= 4.5:1` headings & white-on-primary headers).
 3. **Lock Page Geometry & Chrome**:
    - Books & academic theses: `A4` or `B5`, right binding margin `2.8–3.0 cm`, `differentFirstPage: true` on covers.
    - Study guides (`study_malzama`): `A4`, `2.0 cm` margins, `malzama_modern` theme (`Cairo` + `Dubai` + `Segoe UI`), `keyValueMeta` lecture card, `definition`/`exam_tip` callouts, `twoColumnComparison`, and a `process_flow` diagram.

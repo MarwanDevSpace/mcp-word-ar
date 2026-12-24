@@ -445,4 +445,146 @@ describe('Integration: Full 6-Stage Publication Pipeline & Non-Destructive In-Pl
     expect(text).toContain('؟');
     expect(text).not.toContain('undefined');
   });
+
+  it('builds all 6 new v2.2.0 blocks, per-list startOverride restart, and 4 new Python visual types', async () => {
+    const v22Docx = path.join(tmpDir, 'v22_rich_blocks.docx');
+    const radarPng = path.join(tmpDir, 'assets', 'radar.png');
+    const matrixPng = path.join(tmpDir, 'assets', 'matrix.png');
+    const timelinePng = path.join(tmpDir, 'assets', 'timeline.png');
+    const dumbbellPng = path.join(tmpDir, 'assets', 'dumbbell.png');
+
+    // Generate all 4 new Python visual types
+    const r1 = await callJson('word_generate_visual', {
+      outputImagePath: radarPng,
+      visualType: 'radar_chart',
+      theme: 'modern_executive',
+      title: 'تقييم القدرات الست',
+      chartData: {
+        labels: ['التصميم', 'البلاغة', 'التباين', 'السرعة', 'الاعتمادية', 'الأمان'],
+        series: [
+          { name: 'قبل', values: [55, 65, 50, 70, 60, 75] },
+          { name: 'بعد v2.2', values: [96, 95, 98, 92, 97, 99] },
+        ],
+      },
+    });
+    expect(r1.isError).toBe(false);
+    expect(fs.statSync(radarPng).size).toBeGreaterThan(8000);
+
+    const r2 = await callJson('word_generate_visual', {
+      outputImagePath: matrixPng,
+      visualType: 'matrix_2x2',
+      theme: 'modern_executive',
+      title: 'مصفوفة الأولويات الاستراتيجية',
+      matrixData: {
+        xAxisLabel: 'الجهد والتنفيذ',
+        yAxisLabel: 'الأثر الاستراتيجي',
+        quadrants: ['أولوية قصوى', 'مبادرات كبرى', 'تحسينات سريعة', 'مؤجّلة'],
+        points: [
+          { label: 'أتمتة التقارير', x: 25, y: 82 },
+          { label: 'منصة التوثيق', x: 76, y: 88 },
+        ],
+      },
+    });
+    expect(r2.isError).toBe(false);
+    expect(fs.statSync(matrixPng).size).toBeGreaterThan(8000);
+
+    const r3 = await callJson('word_generate_visual', {
+      outputImagePath: timelinePng,
+      visualType: 'timeline_graphic',
+      theme: 'modern_executive',
+      title: 'خارطة التنفيذ الربعية',
+      steps: [
+        { badge: 'Q1', title: 'التخطيط', description: 'اعتماد المعايير والهوية' },
+        { badge: 'Q2', title: 'البناء', description: 'تطوير المكونات الأساسية' },
+        { badge: 'Q3', title: 'التدقيق', description: 'اختبارات الأداء والبصريات' },
+        { badge: 'Q4', title: 'الإطلاق', description: 'النشر والتدريب الشامل' },
+      ],
+    });
+    expect(r3.isError).toBe(false);
+    expect(fs.statSync(timelinePng).size).toBeGreaterThan(8000);
+
+    const r4 = await callJson('word_generate_visual', {
+      outputImagePath: dumbbellPng,
+      visualType: 'grouped_comparison',
+      theme: 'modern_executive',
+      title: 'مقارنة الأداء قبل التطوير وبعده',
+      comparisonData: {
+        labels: ['سلامة الاتجاه', 'التباين اللوني', 'سرعة الإخراج'],
+        beforeName: 'v2.0',
+        afterName: 'v2.2',
+        beforeValues: [61, 58, 52],
+        afterValues: [98, 96, 91],
+        unit: '%',
+      },
+    });
+    expect(r4.isError).toBe(false);
+    expect(fs.statSync(dumbbellPng).size).toBeGreaterThan(8000);
+
+    // Compose with all 6 new OOXML blocks + 2 separate ordered lists to prove startOverride=1 restart!
+    const composeRes = await callJson('word_compose_document', {
+      filePath: v22Docx,
+      theme: 'modern_executive',
+      paletteOverride: { primary: '0F2C59', accent: '0F766E' },
+      coverPage: { layout: 'executive_split', title: 'تقرير التحول الاستراتيجي v2.2', badgeText: 'STRAT-2026' },
+      blocks: [
+        { type: 'heading', level: 1, text: 'أولاً: الركائز الثلاث', styleVariant: 'banner' },
+        {
+          type: 'multiColumnCards',
+          cards: [
+            { badge: 'الركيزة 1', title: 'الجودة البصرية', body: 'تباين WCAG 2.1 ومعماريات أغلفة متفردة.' },
+            { badge: 'الركيزة 2', title: 'البلاغة التخصصية', body: '12 سجلاً لغوياً دقيقاً عبر عدة لغات.' },
+            { badge: 'الركيزة 3', title: 'التحقق الآلي', body: 'فحص Word COM وPyMuPDF قبل التسليم.' },
+          ],
+        },
+        { type: 'pullQuote', text: 'الجودة الحقيقية ليست زخرفة زائدة، بل وضوحٌ يُقنع العين والعقل معاً.', attribution: 'فريق التصميم' },
+        {
+          type: 'statBar',
+          items: [
+            { label: 'اكتمال التحول التصميمي', valuePercent: 96 },
+            { label: 'التغطية الاختبارية', valuePercent: 100 },
+          ],
+        },
+        {
+          type: 'timeline',
+          items: [
+            { dateOrPhase: 'المرحلة 1', title: 'تحليل التخصص والألوان', description: 'تطبيق قواعد التباين الرياضي.' },
+            { dateOrPhase: 'المرحلة 2', title: 'الإثراء البصري', description: 'دمج الرسوم والمخططات العربية.' },
+          ],
+        },
+        {
+          type: 'checklist',
+          items: [
+            { text: 'تجاوز فحص WCAG AA', checked: true, statusBadge: 'مكتمل' },
+            { text: 'إزالة المربعات الوهمية', checked: true, statusBadge: 'مكتمل' },
+          ],
+        },
+        {
+          type: 'codeBlock',
+          title: 'Plan Invocation',
+          language: 'json',
+          themeVariant: 'dark',
+          code: '{\n  "tool": "word_plan_document",\n  "brief": "Executive AI Strategy Report"\n}',
+        },
+        { type: 'list', style: 'arabic_indic', items: ['البند الأول في القائمة الأولى', 'البند الثاني في القائمة الأولى'] },
+        { type: 'heading', level: 2, text: 'قائمة مستقلة يجب أن تعيد الترقيم من 1' },
+        { type: 'list', style: 'arabic_indic', items: ['البند الأول في القائمة الثانية', 'البند الثاني في القائمة الثانية'] },
+      ],
+    });
+    expect(composeRes.isError).toBe(false);
+
+    // Assert per-list restart <w:startOverride w:val="1"/> exists in numbering.xml!
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(fs.readFileSync(v22Docx));
+    const numXml = await zip.file('word/numbering.xml')!.async('text');
+    const overrideCount = (numXml.match(/<w:startOverride w:val="1"\/>/g) || []).length;
+    expect(overrideCount).toBeGreaterThanOrEqual(2);
+
+    // Verify Word COM opens and renders cleanly without corruption!
+    const audit = await callJson('word_audit_and_render', { filePath: v22Docx, dpi: 150 });
+    expect(audit.isError).toBe(false);
+    const auditData = audit.envelope.data as { renderedSuccessfully: boolean; renderBackend: string; diagnostics: { layoutIntegrityScore: number } };
+    expect(auditData.renderedSuccessfully).toBe(true);
+    expect(auditData.renderBackend).toBe('word_com+pymupdf');
+    expect(auditData.diagnostics.layoutIntegrityScore).toBeGreaterThanOrEqual(90);
+  });
 });

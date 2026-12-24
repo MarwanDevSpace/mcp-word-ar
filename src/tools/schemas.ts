@@ -216,6 +216,77 @@ export const composableBlockSchema = z.discriminatedUnion('type', [
     styleVariant: z.enum(['tinted', 'minimal', 'bordered']).optional().default('tinted'),
   }),
   z.object({
+    type: z.literal('timeline'),
+    items: z
+      .array(
+        z.object({
+          dateOrPhase: z.string().min(1),
+          title: z.string().min(1),
+          description: z.string().optional(),
+          accentHex: z.string().optional(),
+        })
+      )
+      .min(2),
+    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+  }),
+  z.object({
+    type: z.literal('pullQuote'),
+    text: z.string().min(1),
+    attribution: z.string().optional(),
+    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+    accentHex: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal('statBar'),
+    items: z
+      .array(
+        z.object({
+          label: z.string().min(1),
+          valuePercent: z.number().min(0).max(100),
+          valueLabel: z.string().optional(),
+          colorHex: z.string().optional(),
+        })
+      )
+      .min(1),
+    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+  }),
+  z.object({
+    type: z.literal('checklist'),
+    items: z
+      .array(
+        z.object({
+          text: z.string().min(1),
+          checked: z.boolean().optional().default(true),
+          statusBadge: z.string().optional(),
+          statusColorHex: z.string().optional(),
+        })
+      )
+      .min(1),
+    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+  }),
+  z.object({
+    type: z.literal('codeBlock'),
+    code: z.string().min(1),
+    language: z.string().optional(),
+    title: z.string().optional(),
+    themeVariant: z.enum(['light', 'dark']).optional().default('dark'),
+  }),
+  z.object({
+    type: z.literal('multiColumnCards'),
+    cards: z
+      .array(
+        z.object({
+          title: z.string().min(1),
+          body: z.string().min(1),
+          badge: z.string().optional(),
+          accentHex: z.string().optional(),
+        })
+      )
+      .min(2)
+      .max(3),
+    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+  }),
+  z.object({
     type: z.literal('signatureBlock'),
     parties: z
       .array(

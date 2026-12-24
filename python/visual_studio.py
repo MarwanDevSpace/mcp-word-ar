@@ -627,6 +627,285 @@ def render_cover_banner(spec: dict, out_path: str):
     return w, h
 
 
+def render_radar_chart(spec: dict, out_path: str):
+    """Publication-grade polar spider/radar chart with crisp radial rings & Arabic-shaped labels."""
+    pal = get_palette(spec)
+    data = spec.get("chartData") or {}
+    labels = data.get("labels") or ["أ", "ب", "ج", "د", "هـ"]
+    series = data.get("series") or [{"name": "الأداء", "values": [80, 90, 75, 85, 88]}]
+    max_val = float(data.get("maxValue") or 100.0)
+    is_rtl = spec.get("direction", "rtl") == "rtl"
+    dpi = int(spec.get("dpi", 220))
+    w_px = int(spec.get("widthPx", 1360))
+    h_px = int(spec.get("heightPx", 920))
+
+    n = max(3, len(labels))
+    angles = np.linspace(0, 2 * np.pi, n, endpoint=False).tolist()
+    angles += angles[:1]
+
+    fig = plt.figure(figsize=(w_px / dpi, h_px / dpi), dpi=dpi)
+    fig.patch.set_facecolor("#FFFFFF")
+    ax = fig.add_subplot(111, polar=True)
+    fig.subplots_adjust(left=0.14, right=0.86, top=0.65, bottom=0.14)
+    ax.set_theta_offset(np.pi / 2)
+    ax.set_theta_direction(-1)
+    ax.set_facecolor("#FFFFFF")
+
+    ax.set_xticks(angles[:-1])
+    ax.set_xticklabels([wrap_arabic_lines(l, 16) for l in labels], fontproperties=get_mpl_font(9.5, bold=True), color=pal["textBody"])
+    ax.tick_params(axis="x", pad=14)
+    ticks = [max_val * f for f in (0.25, 0.5, 0.75, 1.0)]
+    ax.set_ylim(0, max_val)
+    ax.set_yticks(ticks)
+    ax.set_yticklabels([f"{int(t)}" for t in ticks], fontproperties=get_mpl_font(7.8), color=pal["textMuted"])
+    ax.set_rlabel_position(22)
+    ax.grid(color=pal["borderSubtle"], linestyle="--", linewidth=0.8, alpha=0.8)
+    ax.spines["polar"].set_color(pal["borderSubtle"])
+
+    colors = make_series_colors(pal, len(series))
+    for s_idx, s in enumerate(series):
+        vals = [float(v) for v in s.get("values", [])[:n]]
+        while len(vals) < n:
+            vals.append(0.0)
+        vals += vals[:1]
+        c = s.get("colorHex") and hex_color(s["colorHex"]) or colors[s_idx]
+        ax.plot(angles, vals, linewidth=2.4, color=c, marker="o", markersize=5.5, label=shape_text(s.get("name", "")))
+        ax.fill(angles, vals, color=c, alpha=0.18)
+
+    tx = 0.95 if is_rtl else 0.05
+    ha = "right" if is_rtl else "left"
+    if spec.get("title"):
+        fig.text(tx, 0.955, shape_text(spec["title"]), fontproperties=get_mpl_font(14.5, bold=True), color=pal["primary"], ha=ha, va="top")
+    if spec.get("subtitle"):
+        fig.text(tx, 0.885, shape_text(spec["subtitle"]), fontproperties=get_mpl_font(9.8), color=pal["textMuted"], ha=ha, va="top")
+    if spec.get("source"):
+        fig.text(tx, 0.025, shape_text(spec["source"]), fontproperties=get_mpl_font(8.0), color=pal["textMuted"], ha=ha, va="bottom")
+
+    if len(series) > 1:
+        fig.legend(
+            handles=ax.get_legend_handles_labels()[0],
+            labels=ax.get_legend_handles_labels()[1],
+            prop=get_mpl_font(9.2),
+            frameon=False,
+            ncol=min(3, len(series)),
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.83),
+        )
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    fig.savefig(out_path, dpi=dpi, facecolor="#FFFFFF")
+    plt.close(fig)
+    return w_px, h_px
+
+
+def render_matrix_2x2(spec: dict, out_path: str):
+    """Strategic 2x2 quadrant matrix with tinted regions, center crosshair, and non-overlapping points."""
+    pal = get_palette(spec)
+    mdata = spec.get("matrixData") or {}
+    x_lbl = mdata.get("xAxisLabel", "الجهد والتكلفة")
+    y_lbl = mdata.get("yAxisLabel", "الأثر الاستراتيجي")
+    quads = mdata.get("quadrants") or ["أولوية قصوى", "مشاريع استراتيجية", "تحسينات سريعة", "مؤجّل"]
+    points = mdata.get("points") or []
+    is_rtl = spec.get("direction", "rtl") == "rtl"
+    dpi = int(spec.get("dpi", 220))
+    w_px = int(spec.get("widthPx", 1480))
+    h_px = int(spec.get("heightPx", 920))
+
+    fig, ax = plt.subplots(figsize=(w_px / dpi, h_px / dpi), dpi=dpi)
+    fig.patch.set_facecolor("#FFFFFF")
+    fig.subplots_adjust(left=0.11, right=0.94, top=0.76, bottom=0.19)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
+
+    # Tinted 4 quadrants: [topRight, topLeft, bottomRight, bottomLeft]
+    ax.add_patch(Rectangle((50, 50), 50, 50, facecolor=lighten_hex(pal["accent"], 0.87), edgecolor="none", zorder=0))
+    ax.add_patch(Rectangle((0, 50), 50, 50, facecolor=lighten_hex(pal["primary"], 0.90), edgecolor="none", zorder=0))
+    ax.add_patch(Rectangle((50, 0), 50, 50, facecolor="#F8FAFC", edgecolor="none", zorder=0))
+    ax.add_patch(Rectangle((0, 0), 50, 50, facecolor="#F1F5F9", edgecolor="none", zorder=0))
+
+    ax.axvline(50, color=pal["primary"], linewidth=1.2, linestyle="--", alpha=0.65, zorder=1)
+    ax.axhline(50, color=pal["primary"], linewidth=1.2, linestyle="--", alpha=0.65, zorder=1)
+    for sp in ("top", "right", "bottom", "left"):
+        ax.spines[sp].set_color(pal["borderSubtle"])
+        ax.spines[sp].set_linewidth(1.0)
+
+    q_fp = get_mpl_font(9.2, bold=True)
+    ax.text(97, 96, shape_text(quads[0]), ha="right", va="top", fontproperties=q_fp, color=pal["accent"], alpha=0.95)
+    ax.text(3, 96, shape_text(quads[1]), ha="left", va="top", fontproperties=q_fp, color=pal["primary"], alpha=0.95)
+    ax.text(97, 4, shape_text(quads[2]), ha="right", va="bottom", fontproperties=q_fp, color=pal["textMuted"])
+    ax.text(3, 4, shape_text(quads[3]), ha="left", va="bottom", fontproperties=q_fp, color=pal["textMuted"])
+
+    colors = make_series_colors(pal, max(1, len(points)))
+    pt_fp = get_mpl_font(8.8, bold=True)
+    for i, pt in enumerate(points):
+        px = float(pt.get("x", 50))
+        py = float(pt.get("y", 50))
+        c = hex_color(pt.get("colorHex"), colors[i])
+        ax.scatter([px], [py], s=260, color=c, edgecolor="#FFFFFF", linewidth=2.0, zorder=4)
+        dy = 6.2 if py < 80 else -7.5
+        if i == 1:
+            dy = -7.5 if dy > 0 else 6.2
+        va = "bottom" if dy > 0 else "top"
+        ha_pt = "center"
+        if px > 82:
+            ha_pt = "right"
+        elif px < 18:
+            ha_pt = "left"
+        ax.text(px, py + dy, wrap_arabic_lines(pt.get("label", ""), 18), ha=ha_pt, va=va, fontproperties=pt_fp, color=pal["textBody"], zorder=5,
+                bbox={"boxstyle": "round,pad=0.22", "facecolor": "#FFFFFF", "edgecolor": pal["borderSubtle"], "linewidth": 0.6, "alpha": 0.92})
+
+    ax.set_xlabel(shape_text(x_lbl), fontproperties=get_mpl_font(10.0, bold=True), color=pal["primary"], labelpad=10)
+    ax.set_ylabel(shape_text(y_lbl), fontproperties=get_mpl_font(10.0, bold=True), color=pal["primary"], labelpad=10)
+    ax.set_xticks([0, 25, 50, 75, 100])
+    ax.set_yticks([0, 25, 50, 75, 100])
+    ax.tick_params(colors=pal["textMuted"], labelsize=8.0, length=0)
+
+    tx = 0.94 if is_rtl else 0.06
+    ha = "right" if is_rtl else "left"
+    if spec.get("title"):
+        fig.text(tx, 0.955, shape_text(spec["title"]), fontproperties=get_mpl_font(14.5, bold=True), color=pal["primary"], ha=ha, va="top")
+    if spec.get("subtitle"):
+        fig.text(tx, 0.885, shape_text(spec["subtitle"]), fontproperties=get_mpl_font(9.8), color=pal["textMuted"], ha=ha, va="top")
+    if spec.get("source"):
+        fig.text(tx, 0.015, shape_text(spec["source"]), fontproperties=get_mpl_font(8.0), color=pal["textMuted"], ha=ha, va="bottom")
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    fig.savefig(out_path, dpi=dpi, facecolor="#FFFFFF")
+    plt.close(fig)
+    return w_px, h_px
+
+
+def render_timeline_graphic(spec: dict, out_path: str):
+    """Horizontal alternating roadmap/timeline graphic with central spine & milestone nodes."""
+    pal = get_palette(spec)
+    steps = spec.get("steps") or []
+    is_rtl = spec.get("direction", "rtl") == "rtl"
+    dpi = int(spec.get("dpi", 220))
+    w_px = int(spec.get("widthPx", 1600))
+    h_px = int(spec.get("heightPx", 680))
+
+    fig, ax = plt.subplots(figsize=(w_px / dpi, h_px / dpi), dpi=dpi)
+    fig.patch.set_facecolor("#FFFFFF")
+    ax.set_facecolor("#FFFFFF")
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 44)
+    ax.axis("off")
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.98, bottom=0.02)
+
+    tx = 97 if is_rtl else 3
+    ha = "right" if is_rtl else "left"
+    if spec.get("title"):
+        ax.text(tx, 41.2, shape_text(spec["title"]), fontproperties=get_mpl_font(15, bold=True), color=pal["primary"], ha=ha, va="top")
+    if spec.get("subtitle"):
+        ax.text(tx, 36.8, shape_text(spec["subtitle"]), fontproperties=get_mpl_font(9.8), color=pal["textMuted"], ha=ha, va="top")
+    if spec.get("source"):
+        ax.text(tx, 1.3, shape_text(spec["source"]), fontproperties=get_mpl_font(8.0), color=pal["textMuted"], ha=ha, va="bottom")
+
+    spine_y = 19.8
+    ax.plot([5, 95], [spine_y, spine_y], color=pal["borderSubtle"], linewidth=4.0, solid_capstyle="round", zorder=1)
+    n = max(1, len(steps))
+    xs = np.linspace(12, 88, n)
+    if is_rtl:
+        xs = xs[::-1]
+    card_w = min(22.0, 82.0 / max(1, n) * 1.15)
+    card_h = 10.6
+    colors = make_series_colors(pal, n)
+
+    for i, (st, cx) in enumerate(zip(steps, xs)):
+        accent = hex_color(st.get("accentHex"), colors[i])
+        is_top = (i % 2 == 0)
+        card_y = spine_y + 3.2 if is_top else spine_y - 3.2 - card_h
+
+        # Connector stem
+        stem_end = card_y if is_top else (card_y + card_h)
+        ax.plot([cx, cx], [spine_y, stem_end], color=accent, linewidth=2.0, zorder=2)
+
+        # Milestone node
+        ax.add_patch(Circle((cx, spine_y), radius=2.1, facecolor=accent, edgecolor="#FFFFFF", linewidth=2.0, zorder=4))
+        ax.text(cx, spine_y, shape_text(str(st.get("badge") or f"M{i+1}")), ha="center", va="center", fontproperties=get_mpl_font(7.8, bold=True), color="#FFFFFF", zorder=5)
+
+        # Card
+        x0 = max(2.5, min(97.5 - card_w, cx - card_w / 2))
+        ax.add_patch(FancyBboxPatch((x0, card_y), card_w, card_h, boxstyle="round,pad=0.2,rounding_size=1.0", facecolor=pal["surfaceLight"], edgecolor=accent, linewidth=1.1, zorder=3))
+        ax.text(x0 + card_w / 2, card_y + card_h - 1.5, wrap_arabic_lines(st.get("title", ""), 18), ha="center", va="top", fontproperties=get_mpl_font(9.6, bold=True), color=pal["primary"], zorder=4, linespacing=1.25)
+        if st.get("description"):
+            ax.text(x0 + card_w / 2, card_y + 1.4, wrap_arabic_lines(st["description"], 22), ha="center", va="bottom", fontproperties=get_mpl_font(7.9), color=pal["textBody"], zorder=4, linespacing=1.32)
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    fig.savefig(out_path, dpi=dpi, facecolor="#FFFFFF")
+    plt.close(fig)
+    return w_px, h_px
+
+
+def render_grouped_comparison(spec: dict, out_path: str):
+    """Horizontal Dumbbell Before-vs-After Delta chart with delta pills."""
+    pal = get_palette(spec)
+    cdata = spec.get("comparisonData") or {}
+    labels = cdata.get("labels") or ["أ", "ب", "ج"]
+    b_name = cdata.get("beforeName", "قبل")
+    a_name = cdata.get("afterName", "بعد")
+    b_vals = [float(v) for v in (cdata.get("beforeValues") or [40, 50, 55])]
+    a_vals = [float(v) for v in (cdata.get("afterValues") or [80, 88, 92])]
+    unit = cdata.get("unit", "%")
+    is_rtl = spec.get("direction", "rtl") == "rtl"
+    dpi = int(spec.get("dpi", 220))
+    w_px = int(spec.get("widthPx", 1500))
+    h_px = int(spec.get("heightPx", 760))
+
+    fig, ax = plt.subplots(figsize=(w_px / dpi, h_px / dpi), dpi=dpi)
+    fig.patch.set_facecolor("#FFFFFF")
+    ax.set_facecolor("#FFFFFF")
+    fig.subplots_adjust(left=0.22, right=0.86, top=0.69, bottom=0.18)
+
+    for sp in ("top", "right", "left"):
+        ax.spines[sp].set_visible(False)
+    ax.spines["bottom"].set_color(pal["borderSubtle"])
+
+    n = len(labels)
+    y = np.arange(n)[::-1]
+    all_v = b_vals + a_vals
+    hi = max(all_v) if all_v else 100.0
+    ax.set_xlim(0, hi * 1.18)
+    ax.set_ylim(-0.72, n - 0.35)
+
+    for yi, bv, av in zip(y, b_vals, a_vals):
+        ax.plot([bv, av], [yi, yi], color=pal["borderSubtle"], linewidth=4.2, solid_capstyle="round", zorder=2)
+        ax.scatter([bv], [yi], s=140, color="#64748B", edgecolor="#FFFFFF", linewidth=1.6, zorder=4)
+        ax.scatter([av], [yi], s=165, color=pal["primary"], edgecolor="#FFFFFF", linewidth=1.6, zorder=5)
+        ax.text(bv, yi - 0.24, f"{int(bv) if bv.is_integer() else bv}{unit}", ha="center", va="top", fontproperties=get_mpl_font(8.2), color="#64748B")
+        ax.text(av, yi + 0.24, f"{int(av) if av.is_integer() else av}{unit}", ha="center", va="bottom", fontproperties=get_mpl_font(8.6, bold=True), color=pal["primary"])
+        delta = av - bv
+        sign = "+" if delta >= 0 else ""
+        d_txt = f"{sign}{int(delta) if delta.is_integer() else round(delta, 1)}{unit}"
+        d_col = pal["accent"] if delta >= 0 else "#B91C1C"
+        ax.text(hi * 1.10, yi, d_txt, ha="center", va="center", fontproperties=get_mpl_font(8.8, bold=True), color="#FFFFFF",
+                bbox={"boxstyle": "round,pad=0.28", "facecolor": d_col, "edgecolor": "none"})
+
+    # Legend proxies
+    ax.scatter([], [], s=110, color="#64748B", label=shape_text(b_name))
+    ax.scatter([], [], s=125, color=pal["primary"], label=shape_text(a_name))
+    ax.legend(prop=get_mpl_font(9.5), frameon=False, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.24))
+
+    ax.set_yticks(y)
+    ax.set_yticklabels([wrap_arabic_lines(l, 22) for l in labels], fontproperties=get_mpl_font(9.6, bold=True), color=pal["textBody"])
+    ax.xaxis.grid(True, linestyle="--", alpha=0.4, color=pal["borderSubtle"], zorder=0)
+    ax.tick_params(axis="both", length=0, colors=pal["textMuted"])
+
+    tx = 0.94 if is_rtl else 0.04
+    ha = "right" if is_rtl else "left"
+    if spec.get("title"):
+        fig.text(tx, 0.955, shape_text(spec["title"]), fontproperties=get_mpl_font(14.5, bold=True), color=pal["primary"], ha=ha, va="top")
+    if spec.get("subtitle"):
+        fig.text(tx, 0.880, shape_text(spec["subtitle"]), fontproperties=get_mpl_font(9.8), color=pal["textMuted"], ha=ha, va="top")
+    if spec.get("source"):
+        fig.text(tx, 0.028, shape_text(spec["source"]), fontproperties=get_mpl_font(8.0), color=pal["textMuted"], ha=ha, va="bottom")
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    fig.savefig(out_path, dpi=dpi, facecolor="#FFFFFF")
+    plt.close(fig)
+    return w_px, h_px
+
+
 def main():
     if len(sys.argv) > 1 and os.path.isfile(sys.argv[1]):
         with open(sys.argv[1], "r", encoding="utf-8") as f:
@@ -644,6 +923,10 @@ def main():
         "bar_chart": render_bar_chart,
         "line_chart": render_line_chart,
         "donut_chart": render_donut_chart,
+        "radar_chart": render_radar_chart,
+        "matrix_2x2": render_matrix_2x2,
+        "timeline_graphic": render_timeline_graphic,
+        "grouped_comparison": render_grouped_comparison,
         "process_flow": render_process_flow,
         "architecture_diagram": render_architecture_diagram,
         "cover_banner": render_cover_banner,

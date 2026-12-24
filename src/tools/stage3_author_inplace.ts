@@ -5,10 +5,11 @@ import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createErrorEnvelope, createSuccessEnvelope, toMcpToolResult } from '../core/envelope.js';
 import { FileOperationError } from '../core/errors.js';
 import { Logger } from '../core/logger.js';
+import { hardenThemePaletteContrast } from '../design/design_intelligence.js';
 import { resolveTheme } from '../design/themes.js';
 import { runPythonVisualStudio } from '../domain/visual_studio.js';
 import {
-  buildBlockSequenceXml,
+  buildBlockSequenceWithPackage,
   buildFooterXml,
   buildHeaderXml,
   buildImageParagraphXml,
@@ -61,7 +62,7 @@ export function registerStage3Tools(server: McpServer): void {
     async (args) => {
       try {
         const resolved = resolveWorkspacePath(args.filePath);
-        const theme = resolveTheme(args.theme, args.paletteOverride);
+        const { theme, adjustments } = hardenThemePaletteContrast(resolveTheme(args.theme, args.paletteOverride));
         Logger.info(`Stage 3.1 word_append_content: ${resolved} (+${args.blocks.length} blocks)`);
 
         const pkg = await DocxPackage.open(resolved);
@@ -70,7 +71,7 @@ export function registerStage3Tools(server: McpServer): void {
           await pkg.ensureNumberingPart(theme.fonts.arabicBody, theme.fonts.latinBody);
         }
 
-        const fragments = buildBlockSequenceXml(args.blocks as ComposableBlock[], theme);
+        const fragments = await buildBlockSequenceWithPackage(args.blocks as ComposableBlock[], theme, pkg);
         await pkg.appendBodyFragments(fragments);
         await pkg.save(resolved);
 
@@ -83,6 +84,7 @@ export function registerStage3Tools(server: McpServer): void {
               blockTypes: args.blocks.map((b) => b.type),
             },
             {
+              warnings: adjustments,
               artifacts: [{ label: 'Updated DOCX', uri: toFileUri(resolved) }],
               nextActions: [`Run 'word_enforce_bidi' or 'word_audit_and_render' once authoring is complete.`],
             }
@@ -515,7 +517,7 @@ export function registerStage3Tools(server: McpServer): void {
     {
       title: 'Stage 3.6 — Generate High-DPI Arabic Chart, Diagram, or Cover Banner (Python Visual Studio)',
       description:
-        '[STAGE 3: VISUAL STUDIO] Generates publication-grade, properly shaped RTL Arabic (via arabic_reshaper + python-bidi) high-DPI PNG visuals directly into `assets/` using the bundled Python graphics studio (`matplotlib` + `Pillow` + `numpy`). Supports 6 visual types matched to the document\'s exact theme hex palette: `bar_chart`, `line_chart`, `donut_chart`, `process_flow`, `architecture_diagram`, and bespoke geometric `cover_banner` (`islamic_geometric` | `tech_grid` | `executive_waves` | `academic_ribbon` | `minimal_architectural`). Optionally embeds the generated graphic straight into an existing `.docx` via `embedIntoDocx`. Zero temp files left in workspace.',
+        '[STAGE 3: VISUAL STUDIO] Generates publication-grade, properly shaped RTL Arabic (via arabic_reshaper + python-bidi) high-DPI PNG visuals directly into `assets/` using the bundled Python graphics studio (`matplotlib` + `Pillow` + `numpy`). Supports 10 visual types matched to the document\'s exact WCAG-verified theme hex palette: `bar_chart`, `line_chart`, `donut_chart`, `radar_chart`, `matrix_2x2`, `timeline_graphic`, `grouped_comparison`, `process_flow`, `architecture_diagram`, and bespoke geometric `cover_banner` (`islamic_geometric` | `tech_grid` | `executive_waves` | `academic_ribbon` | `minimal_architectural`). Optionally embeds the generated graphic straight into an existing `.docx` via `embedIntoDocx`. Zero temp files left in workspace.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -525,7 +527,18 @@ export function registerStage3Tools(server: McpServer): void {
       inputSchema: {
         outputImagePath: z.string().min(1).describe('Output PNG path inside workspace (recommended: assets/<name>.png).'),
         visualType: z
-          .enum(['bar_chart', 'line_chart', 'donut_chart', 'process_flow', 'architecture_diagram', 'cover_banner'])
+          .enum([
+            'bar_chart',
+            'line_chart',
+            'donut_chart',
+            'radar_chart',
+            'matrix_2x2',
+            'timeline_graphic',
+            'grouped_comparison',
+            'process_flow',
+            'architecture_diagram',
+            'cover_banner',
+          ])
           .describe('Graphic type to generate.'),
         theme: themeIdSchema.optional().default('editorial_classic'),
         paletteOverride: paletteOverrideSchema.optional(),
@@ -555,9 +568,37 @@ export function registerStage3Tools(server: McpServer): void {
             orientation: z.enum(['vertical', 'horizontal']).optional().default('vertical'),
             unit: z.string().optional(),
             centerLabel: z.string().optional(),
+            maxValue: z.number().positive().optional(),
           })
           .optional()
-          .describe('Data payload for bar_chart, line_chart, or donut_chart.'),
+          .describe('Data payload for bar_chart, line_chart, donut_chart, or radar_chart.'),
+        matrixData: z
+          .object({
+            xAxisLabel: z.string().min(1),
+            yAxisLabel: z.string().min(1),
+            quadrants: z.tuple([z.string(), z.string(), z.string(), z.string()]),
+            points: z.array(
+              z.object({
+                label: z.string().min(1),
+                x: z.number().min(0).max(100),
+                y: z.number().min(0).max(100),
+                colorHex: z.string().optional(),
+              })
+            ),
+          })
+          .optional()
+          .describe('Data payload for visualType="matrix_2x2" ([topRight, topLeft, bottomRight, bottomLeft]).'),
+        comparisonData: z
+          .object({
+            labels: z.array(z.string()).min(1),
+            beforeName: z.string().min(1),
+            afterName: z.string().min(1),
+            beforeValues: z.array(z.number()),
+            afterValues: z.array(z.number()),
+            unit: z.string().optional(),
+          })
+          .optional()
+          .describe('Data payload for visualType="grouped_comparison" (Before-vs-After dumbbell delta chart).'),
         steps: z
           .array(
             z.object({
@@ -607,7 +648,7 @@ export function registerStage3Tools(server: McpServer): void {
     async (args) => {
       try {
         const resolvedImg = resolveWorkspacePath(args.outputImagePath);
-        const theme = resolveTheme(args.theme, args.paletteOverride);
+        const { theme } = hardenThemePaletteContrast(resolveTheme(args.theme, args.paletteOverride));
         Logger.info(`Stage 3.6 word_generate_visual: ${args.visualType} -> ${resolvedImg}`);
 
         const result = runPythonVisualStudio({
@@ -623,6 +664,8 @@ export function registerStage3Tools(server: McpServer): void {
           dpi: args.dpi,
           motif: args.motif,
           chartData: args.chartData,
+          matrixData: args.matrixData,
+          comparisonData: args.comparisonData,
           steps: args.steps,
           layers: args.layers,
         });

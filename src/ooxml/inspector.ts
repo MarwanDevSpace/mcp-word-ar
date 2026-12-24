@@ -179,7 +179,11 @@ export async function inspectDocxFile(filePath: string): Promise<DocumentInspect
     const hasDrawingOrBreak = pXml.includes('<w:drawing') || pXml.includes('<w:br w:type="page"') || pXml.includes('<w:pBdr');
 
     if (!text) {
-      if (!hasDrawingOrBreak) {
+      // Only flag consecutive empty paragraphs outside intentional compact layout spacers / table track cells
+      const isLayoutSpacer =
+        pXml.includes('w:lineRule="exact"') ||
+        pXml.includes('w:after="0"');
+      if (!hasDrawingOrBreak && !isLayoutSpacer) {
         currentEmptyStreak++;
         if (currentEmptyStreak >= 2) consecutiveEmptyParagraphs++;
       } else {

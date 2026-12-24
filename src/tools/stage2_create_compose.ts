@@ -4,11 +4,12 @@ import { z } from 'zod';
 import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createErrorEnvelope, createSuccessEnvelope, toMcpToolResult } from '../core/envelope.js';
 import { Logger } from '../core/logger.js';
+import { hardenThemePaletteContrast } from '../design/design_intelligence.js';
 import { resolveTheme } from '../design/themes.js';
 import { cmToDxa, PAGE_SIZES_DXA } from '../design/typography.js';
 import { BidiOpenXmlSurgeon } from '../ooxml/bidi_surgeon.js';
 import {
-  buildBlockSequenceXml,
+  buildBlockSequenceWithPackage,
   buildCoverPageXml,
   buildFooterXml,
   buildHeaderXml,
@@ -222,7 +223,8 @@ export function registerStage2Tools(server: McpServer): void {
     async (args) => {
       try {
         const resolved = resolveWorkspacePath(args.filePath);
-        const theme = resolveTheme(args.theme, args.paletteOverride);
+        const rawTheme = resolveTheme(args.theme, args.paletteOverride);
+        const { theme, adjustments: contrastAdjustments } = hardenThemePaletteContrast(rawTheme);
         const pageSize = args.pageSize ?? theme.page.defaultSize;
         const arabicFont = args.defaultFont ?? theme.fonts.arabicBody;
         const latinFont = args.defaultLatinFont ?? theme.fonts.latinBody;
@@ -267,7 +269,7 @@ export function registerStage2Tools(server: McpServer): void {
 
         // Optional bespoke cover artwork embedding (Python cover_banner or Nano Banana PNG/JPG)
         let coverImage: EmbeddedCoverImage | undefined;
-        const warnings: string[] = [];
+        const warnings: string[] = [...contrastAdjustments];
         if (args.coverPage?.coverImagePath) {
           const resolvedCoverImg = resolveWorkspacePath(args.coverPage.coverImagePath);
           if (fs.existsSync(resolvedCoverImg)) {
@@ -299,7 +301,7 @@ export function registerStage2Tools(server: McpServer): void {
         if (args.includeToc) {
           fragments.push(buildTocXml(args.tocTitle, theme, args.rtlSection));
         }
-        fragments.push(...buildBlockSequenceXml(args.blocks as ComposableBlock[], theme, contentWidthDxa));
+        fragments.push(...(await buildBlockSequenceWithPackage(args.blocks as ComposableBlock[], theme, pkg, contentWidthDxa)));
         await pkg.appendBodyFragments(fragments);
 
         // Configure running chrome if provided or if coverPage sets differentFirstPage

@@ -482,7 +482,7 @@ export class DocxPackage {
       'docProps/app.xml',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
-  <Application>mcp-word-ar v2.1.0</Application>
+  <Application>mcp-word-ar v2.2.0</Application>
 </Properties>`
     );
 
@@ -659,6 +659,25 @@ export class DocxPackage {
     }
     await this.ensureContentTypeOverride('/word/numbering.xml', CONTENT_TYPES.NUMBERING);
     await this.ensureDocumentRelationship(REL_TYPES.NUMBERING, 'numbering.xml');
+  }
+
+  /**
+   * Allocates a fresh <w:num> referencing `abstractNumId` with <w:startOverride w:val="1"/>
+   * so each ordered list block restarts cleanly at 1 instead of continuing an earlier list's counter.
+   */
+  public async allocateRestartingListNumId(
+    abstractNumId: number,
+    arabicFont: string = 'Amiri',
+    latinFont: string = 'Segoe UI'
+  ): Promise<number> {
+    await this.ensureNumberingPart(arabicFont, latinFont);
+    const xml = await this.readTextPart('word/numbering.xml');
+    const existingIds = Array.from(xml.matchAll(/w:numId="(\d+)"/g)).map((m) => Number.parseInt(m[1], 10));
+    const nextNumId = Math.max(6, ...existingIds) + 1;
+    const entry = `  <w:num w:numId="${nextNumId}"><w:abstractNumId w:val="${abstractNumId}"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>\n</w:numbering>`;
+    const updated = xml.replace('</w:numbering>', entry);
+    this.writeTextPart('word/numbering.xml', updated);
+    return nextNumId;
   }
 
   /**

@@ -9,6 +9,10 @@ export type VisualType =
   | 'bar_chart'
   | 'line_chart'
   | 'donut_chart'
+  | 'radar_chart'
+  | 'matrix_2x2'
+  | 'timeline_graphic'
+  | 'grouped_comparison'
   | 'process_flow'
   | 'architecture_diagram'
   | 'cover_banner';
@@ -38,6 +42,21 @@ export interface VisualStudioRequest {
     orientation?: 'vertical' | 'horizontal';
     unit?: string;
     centerLabel?: string;
+    maxValue?: number;
+  };
+  matrixData?: {
+    xAxisLabel: string;
+    yAxisLabel: string;
+    quadrants: [string, string, string, string]; // [topRight, topLeft, bottomRight, bottomLeft]
+    points: Array<{ label: string; x: number; y: number; colorHex?: string }>;
+  };
+  comparisonData?: {
+    labels: string[];
+    beforeName: string;
+    afterName: string;
+    beforeValues: number[];
+    afterValues: number[];
+    unit?: string;
   };
   steps?: Array<{
     title: string;
@@ -87,6 +106,8 @@ export function runPythonVisualStudio(req: VisualStudioRequest): VisualStudioRes
     dpi: req.dpi ?? 220,
     motif: req.motif,
     chartData: req.chartData,
+    matrixData: req.matrixData,
+    comparisonData: req.comparisonData,
     steps: req.steps,
     layers: req.layers,
   });

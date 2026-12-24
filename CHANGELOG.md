@@ -3,6 +3,23 @@
 All notable changes to **`mcp-word-ar`** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-24
+
+### Design Intelligence, 12-Discipline Eloquence & Rich Multi-Element Synthesis
+- **WCAG 2.1 Color Contrast & Font Intelligence (`src/design/design_intelligence.ts`)**:
+  - Mathematical sRGB luminance & contrast audit (`getContrastRatio`, `ensureContrast`, `auditThemeContrast`, `hardenThemePaletteContrast`) auto-protecting every theme and custom `paletteOverride` (`>= 7.0:1` body ink, `>= 4.5:1` headings & white-on-primary headers).
+  - Host OS installed font detection (`checkFontAvailability`) & optical typography/whitespace reasoning (`computeTypographyReasoning`).
+- **12-Discipline Multilingual Eloquence Engine (`src/design/discipline_registers.ts` + Resource `word://linguistics/discipline-registers`)**:
+  - Covers Islamic/Sharia, Academic Humanities, CS/AI, Medicine/Clinical, Law/Judiciary, Finance/Economics, Engineering/Energy, Education/Malzama, Executive Governance, Natural Sciences (STEM), Journalism/Editorial, and Multilingual Localization (Arabic, English, French NBSP/guillemets, German compounds, Spanish punctuation) with forbidden AI clichés and numeral rules.
+- **6 New Rich Composable OOXML Blocks (`17` total)**:
+  - `timeline`, `pullQuote`, `statBar` (native horizontal progress bars!), `checklist` (status badges), `codeBlock` (LTR light/dark monospace), and `multiColumnCards` (floating 2–3 pillar cards).
+- **Per-List Numbering Restart Fix (`w:startOverride w:val="1"`)**:
+  - Added `DocxPackage.allocateRestartingListNumId()` + `buildBlockSequenceWithPackage()` so separate ordered lists ALWAYS restart cleanly at 1 instead of continuing earlier counters (`٤- ٥- ٦-` fixed!).
+- **4 New Python Visual Studio Generators (`10` total)**:
+  - `radar_chart`, `matrix_2x2` (strategic quadrant matrix), `timeline_graphic` (alternating horizontal roadmap), and `grouped_comparison` (Before-vs-After dumbbell delta chart with delta pills).
+- **Disciplined User Review Protocol (`userAlignmentBrief` + `Word.md` Law #8)**:
+  - Pre-build alignment summary card + post-build review scorecard built into `word_plan_document` and canonical `Word.md`.
+
 ## [2.1.0] - 2026-12-24
 
 ### Bespoke Topic-Adaptive Visual Architecture & Python Visual Studio

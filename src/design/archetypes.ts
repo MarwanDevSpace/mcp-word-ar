@@ -1,4 +1,16 @@
 import {
+  computeTypographyReasoning,
+  checkFontAvailability,
+  hardenThemePaletteContrast,
+  type ContrastAuditReport,
+  type FontAvailabilityResult,
+  type TypographyReasoning,
+} from './design_intelligence.js';
+import {
+  detectDisciplineRegister,
+  type DisciplineRegisterProfile,
+} from './discipline_registers.js';
+import {
   applyPaletteOverride,
   DESIGN_THEMES,
   type PageDesignTheme,
@@ -506,6 +518,12 @@ export interface BespokeDesignDirectorPlan {
   };
 }
 
+export interface UserAlignmentBrief {
+  preBuildSummaryLines: string[];
+  clarificationQuestionsIfAmbiguous: string[];
+  postBuildReviewChecklist: string[];
+}
+
 export interface DocumentDesignPlan {
   query: string;
   matchedArchetype: {
@@ -522,7 +540,13 @@ export interface DocumentDesignPlan {
     writingRegisterEn: string;
   };
   designSystem: PageDesignTheme;
+  contrastAudit: ContrastAuditReport;
+  contrastAdjustments: string[];
+  typographyReasoning: TypographyReasoning;
+  fontAvailability: FontAvailabilityResult[];
+  disciplineEloquence: DisciplineRegisterProfile;
   bespokeDesignDirector: BespokeDesignDirectorPlan;
+  userAlignmentBrief: UserAlignmentBrief;
   sectionBlueprint: ArchetypeSectionBlueprint[];
   designNotes: string[];
   recommendedWorkflow: Array<{
@@ -627,28 +651,41 @@ export function planDocumentFromBrief(
   }
 
   const domain = detectTopicDomain(lower, selected.id);
+  const discipline = detectDisciplineRegister(brief, selected.id);
   const baseTheme = DESIGN_THEMES[preferredTheme ?? selected.recommendedTheme];
-  // Apply domain palette override automatically ONLY when user did not explicitly pin a theme
+  // Apply discipline palette override automatically ONLY when user did not explicitly pin a theme
   // (keeps official_letter Royal Diwani burgundy & legal_contract monochrome intact)
   const shouldApplyDomainPalette =
     !preferredTheme &&
     selected.id !== 'official_letter' &&
     selected.id !== 'legal_contract';
 
-  const designSystem = shouldApplyDomainPalette
-    ? applyPaletteOverride(baseTheme, domain.paletteOverride)
+  const rawDesignSystem = shouldApplyDomainPalette
+    ? applyPaletteOverride(baseTheme, discipline.paletteOverride)
     : baseTheme;
 
-  const recommendedVisualBlocks =
-    selected.id === 'study_malzama'
-      ? ['keyValueMeta', 'callout[definition]', 'twoColumnComparison', 'callout[exam_tip]', 'table']
-      : selected.id === 'executive_report'
-        ? ['callout[summary]', 'kpiGrid', 'twoColumnComparison', 'table']
-        : selected.id === 'bilingual_proposal'
-          ? ['keyValueMeta', 'kpiGrid', 'table', 'callout[info]']
-          : selected.id === 'legal_contract' || selected.id === 'official_letter'
-            ? ['keyValueMeta', 'list', 'signatureBlock']
-            : ['callout[verse|hadith|summary]', 'kpiGrid', 'table', 'footnote'];
+  // Harden palette mathematically to satisfy WCAG 2.1 contrast invariants
+  const { theme: designSystem, audit: contrastAudit, adjustments: contrastAdjustments } =
+    hardenThemePaletteContrast(rawDesignSystem);
+
+  const typographyReasoning = computeTypographyReasoning(designSystem, selected.id, discipline.harmonyScheme);
+  const fontAvailability = checkFontAvailability([
+    designSystem.fonts.arabicHeading,
+    designSystem.fonts.arabicBody,
+    designSystem.fonts.latinHeading,
+    designSystem.fonts.latinBody,
+  ]);
+
+  const recommendedVisualBlocks = Array.from(
+    new Set([
+      ...discipline.recommendedOoxmlBlocks,
+      ...(selected.id === 'study_malzama'
+        ? ['keyValueMeta', 'callout[definition]', 'twoColumnComparison', 'callout[exam_tip]', 'checklist']
+        : selected.id === 'executive_report'
+          ? ['kpiGrid', 'statBar', 'multiColumnCards', 'timeline', 'pullQuote']
+          : []),
+    ])
+  );
 
   const isRestrainedFormal =
     selected.id === 'legal_contract' ||
@@ -659,20 +696,41 @@ export function planDocumentFromBrief(
 
   const bespokeDesignDirector: BespokeDesignDirectorPlan = {
     detectedDomain: domain.id,
-    domainLabel: domain.label,
+    domainLabel: discipline.nameEn,
     recommendedCoverLayout: selected.recommendedCoverLayout,
-    recommendedPaletteOverride: shouldApplyDomainPalette ? domain.paletteOverride : {},
+    recommendedPaletteOverride: shouldApplyDomainPalette ? discipline.paletteOverride : {},
     recommendedHeadingVariant: isRestrainedFormal ? 'classic' : domain.headingVariant,
     recommendedBannerMotif: domain.recommendedBannerMotif,
     recommendedVisualBlocks,
-    recommendedPythonVisuals: domain.recommendedVisuals,
+    recommendedPythonVisuals: Array.from(new Set([...discipline.recommendedPythonVisuals, ...domain.recommendedVisuals])),
     nanoBananaArtDirection: {
       recommended: nanoBananaRecommended,
       rationale: nanoBananaRecommended
-        ? `Bespoke editorial cover artwork elevates '${selected.nameEn}' in domain '${domain.label}' and eliminates generic AI-template sameness.`
+        ? `Bespoke editorial cover artwork elevates '${selected.nameEn}' in discipline '${discipline.nameEn}' and eliminates generic AI-template sameness.`
         : `Keep '${selected.nameEn}' typographically restrained with no decorative cover illustration to preserve formal authority.`,
       promptGuidance: nanoBananaRecommended ? domain.nanoBananaArtPromptHint : undefined,
     },
+  };
+
+  const userAlignmentBrief: UserAlignmentBrief = {
+    preBuildSummaryLines: [
+      `التخصص والسجل اللغوي: ${discipline.nameAr} (${discipline.id})`,
+      `المعمارية والغلاف: ${selected.nameAr} — غلاف ${selected.recommendedCoverLayout} + ثيم ${designSystem.id}`,
+      `التناغم والتباين (WCAG 2.1): #${designSystem.colors.primary} / #${designSystem.colors.accent} (${discipline.harmonyScheme}) — تباين المتن ${contrastAudit.bodyOnWhite}:1`,
+      `الخطوط: ${designSystem.fonts.arabicHeading} / ${designSystem.fonts.arabicBody} + ${designSystem.fonts.latinBody}`,
+      `العناصر البصرية المقترحة: ${recommendedVisualBlocks.slice(0, 6).join(' · ')} + رسوم Python (${discipline.recommendedPythonVisuals.slice(0, 2).join(', ')})`,
+    ],
+    clarificationQuestionsIfAmbiguous: [
+      'هل تفضّل نظام الأرقام المشرقية (٠-٩) أم الغربية (0-9) أم نعتمد التوصية القياسية لهذا الاختصاص؟',
+      'هل لديك شعار أو بيانات مؤسسية/اسم مؤلف/مرجع محدد لإدراجه في الغلاف أو الترويسة؟',
+      'هل ترغب بتوليد رسوم بيانية أو صورة غلاف تحريرية مخصّصة (Nano Banana / Python Visual Studio)؟',
+    ],
+    postBuildReviewChecklist: [
+      'مراجعة دقة المصطلح والبلاغة اللغوية وخلوّ النص من الحشو والكليشيهات الآلية.',
+      'تأكيد وضوح التباين اللوني وتوازن الفراغ الأبيض وجمال تدرّج العناوين.',
+      'فحص صور Pages/ للتأكد من خلوّ المستند من المربعات □□□□ والصفحات الختامية الفارغة.',
+      'دعوة المستخدم لأي تعديل موضعي آمن عبر Stages 3–5 دون إعادة بناء المستند كاملاً.',
+    ],
   };
 
   return {
@@ -691,7 +749,13 @@ export function planDocumentFromBrief(
       writingRegisterEn: selected.writingRegisterEn,
     },
     designSystem,
+    contrastAudit,
+    contrastAdjustments,
+    typographyReasoning,
+    fontAvailability,
+    disciplineEloquence: discipline,
     bespokeDesignDirector,
+    userAlignmentBrief,
     sectionBlueprint: selected.sections,
     designNotes: selected.designNotes,
     recommendedWorkflow: [

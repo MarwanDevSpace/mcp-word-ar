@@ -3,6 +3,7 @@ import path from 'node:path';
 import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { getConfig, getPackageRoot } from '../config/index.js';
 import { DOCUMENT_ARCHETYPES } from '../design/archetypes.js';
+import { DISCIPLINE_REGISTERS } from '../design/discipline_registers.js';
 import { listThemes } from '../design/themes.js';
 import { ARABIC_FONT_REGISTRY, PAGE_SIZES_DXA } from '../design/typography.js';
 
@@ -212,5 +213,32 @@ export function registerAllWordResources(server: McpServer): void {
         ],
       };
     }
+  );
+
+  // 7. 12-Discipline Multilingual Eloquence Registers
+  server.registerResource(
+    'discipline-registers',
+    'word://linguistics/discipline-registers',
+    {
+      title: '12-Discipline Multilingual Eloquence & Palette Harmony Registers',
+      description: 'Specialized Arabic, English, French/European, and bilingual eloquence rules, forbidden AI clichés, numeral conventions, WCAG-safe color harmonies, and recommended OOXML/Python visual elements across 12 academic and professional disciplines.',
+      mimeType: 'application/json',
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'application/json',
+          text: JSON.stringify(
+            {
+              count: DISCIPLINE_REGISTERS.length,
+              disciplines: DISCIPLINE_REGISTERS,
+            },
+            null,
+            2
+          ),
+        },
+      ],
+    })
   );
 }

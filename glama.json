@@ -4,8 +4,8 @@
     "MarwanDevSpace"
   ],
   "name": "mcp-word-ar",
-  "version": "2.1.0",
-  "description": "Bespoke, topic-adaptive Arabic & bilingual Microsoft Word (.docx) MCP server and deeply learned skill suite: 6-stage sequential pipeline (17 tools), 6 distinct cover architectures, 7 themes + domain palette overrides, built-in Python Visual Studio (Arabic-shaped charts/diagrams/banners), true non-destructive OOXML DOM editing, ECMA-376 BiDi surgery, Arabic linguistics repair, footnotes, lists, templates, and multi-backend visual page QA.",
+  "version": "2.2.0",
+  "description": "Design-intelligent, discipline-aware Arabic & multilingual Microsoft Word (.docx) MCP server: 6-stage pipeline (17 tools), 7 resources, WCAG 2.1 contrast hardening, 6 cover layouts, 17 composable OOXML blocks, 10 Python Visual Studio generators, 12 specialized eloquence registers, per-list restart fix, ECMA-376 BiDi surgery, and real visual page QA.",
   "author": "MarwanDevSpace",
   "homepage": "https://github.com/MarwanDevSpace/mcp-word-ar",
   "repository": "https://github.com/MarwanDevSpace/mcp-word-ar",
@@ -22,7 +22,7 @@
     { "name": "word_add_image", "description": "[Stage 3.3] Embeds raster images (assets/ workflow) with automatic aspect-ratio scaling, alt-text, and keepNext captions." },
     { "name": "word_configure_chrome", "description": "[Stage 3.4] Configures running headers, footers, localized page numbering, differentFirstPage, diagonal watermarks, and page borders." },
     { "name": "word_add_footnote", "description": "[Stage 3.5] Inserts genuine OOXML footnotes (word/footnotes.xml) with split-run anchor matching, non-caption fallback, and RTL separator line fix." },
-    { "name": "word_generate_visual", "description": "[Stage 3.6] Built-in Python Visual Studio generating high-DPI Arabic-shaped bar/line/donut charts, process flows, architecture diagrams, and geometric cover banners." },
+    { "name": "word_generate_visual", "description": "[Stage 3.6] Built-in Python Visual Studio generating 10 high-DPI Arabic-shaped visual types: bar/line/donut/radar charts, matrix_2x2, timeline_graphic, grouped_comparison, process_flow, architecture_diagram, and geometric cover banners." },
     { "name": "word_repair_arabic_text", "description": "[Stage 4.1] Precision Arabic & bilingual linguistics repair (punctuation, spacing, guillemets, BiDi isolates, numerals, safe Alef Maqsura guard)." },
     { "name": "word_find_replace", "description": "[Stage 4.2] Split-run-aware find-and-replace across document body, headers, footers, and footnotes." },
     { "name": "word_fill_template", "description": "[Stage 4.3] Populates .docx templates safely with null fallback, optional Arabic text repair, and post-fill BiDi enforcement." },
@@ -36,7 +36,8 @@
     { "uri": "word://design/themes-and-palettes", "name": "Publication-Grade Arabic Page Design System" },
     { "uri": "word://design/archetypes", "name": "Arabic & Bilingual Document Archetypes (9 Blueprints)" },
     { "uri": "word://ooxml/arabic-bidi-spec", "name": "ECMA-376 OpenXML Arabic & BiDi Specification" },
-    { "uri": "word://skills/catalog", "name": "Deeply Learned Skills Catalog (4 Skills)" }
+    { "uri": "word://skills/catalog", "name": "Deeply Learned Skills Catalog (4 Skills)" },
+    { "uri": "word://linguistics/discipline-registers", "name": "12-Discipline Multilingual Eloquence & Palette Harmony Registers" }
   ],
   "prompts": [
     { "name": "design_arabic_research_paper", "description": "Author a peer-reviewed Arabic academic/Islamic research paper with cover, TOC, footnotes, verse callouts, and Pages/ QA." },

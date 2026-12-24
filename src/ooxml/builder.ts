@@ -10,6 +10,7 @@ import {
   sanitizeHexColor,
 } from '../design/typography.js';
 import { escapeXml } from './xml_utils.js';
+import { type DocxPackage } from './package.js';
 
 export const DEFAULT_CONTENT_WIDTH_DXA = 9360;
 
@@ -161,6 +162,66 @@ export interface KeyValueMetaSpec {
   styleVariant?: 'tinted' | 'minimal' | 'bordered';
 }
 
+export interface TimelineBlockSpec {
+  type: 'timeline';
+  items: Array<{
+    dateOrPhase: string;
+    title: string;
+    description?: string;
+    accentHex?: string;
+  }>;
+  direction?: 'rtl' | 'ltr';
+}
+
+export interface PullQuoteBlockSpec {
+  type: 'pullQuote';
+  text: string;
+  attribution?: string;
+  direction?: 'rtl' | 'ltr';
+  accentHex?: string;
+}
+
+export interface StatBarBlockSpec {
+  type: 'statBar';
+  items: Array<{
+    label: string;
+    valuePercent: number;
+    valueLabel?: string;
+    colorHex?: string;
+  }>;
+  direction?: 'rtl' | 'ltr';
+}
+
+export interface ChecklistBlockSpec {
+  type: 'checklist';
+  items: Array<{
+    text: string;
+    checked?: boolean;
+    statusBadge?: string;
+    statusColorHex?: string;
+  }>;
+  direction?: 'rtl' | 'ltr';
+}
+
+export interface CodeBlockSpec {
+  type: 'codeBlock';
+  code: string;
+  language?: string;
+  title?: string;
+  themeVariant?: 'light' | 'dark';
+}
+
+export interface MultiColumnCardsBlockSpec {
+  type: 'multiColumnCards';
+  cards: Array<{
+    title: string;
+    body: string;
+    badge?: string;
+    accentHex?: string;
+  }>;
+  direction?: 'rtl' | 'ltr';
+}
+
 export interface SignaturePartySpec {
   role: string;
   name?: string;
@@ -211,6 +272,12 @@ export type ComposableBlock =
   | KpiGridBlockSpec
   | TwoColumnComparisonSpec
   | KeyValueMetaSpec
+  | TimelineBlockSpec
+  | PullQuoteBlockSpec
+  | StatBarBlockSpec
+  | ChecklistBlockSpec
+  | CodeBlockSpec
+  | MultiColumnCardsBlockSpec
   | SignatureBlockSpec
   | DividerBlockSpec
   | PageBreakBlockSpec;
@@ -222,6 +289,12 @@ export function isTableBackedBlock(block: ComposableBlock): boolean {
     block.type === 'kpiGrid' ||
     block.type === 'twoColumnComparison' ||
     block.type === 'keyValueMeta' ||
+    block.type === 'timeline' ||
+    block.type === 'pullQuote' ||
+    block.type === 'statBar' ||
+    block.type === 'checklist' ||
+    block.type === 'codeBlock' ||
+    block.type === 'multiColumnCards' ||
     block.type === 'signatureBlock'
   );
 }
@@ -454,7 +527,7 @@ export function buildHeadingXml(spec: HeadingBlockSpec, theme: PageDesignTheme):
   return `<w:p><w:pPr>${pPrParts.join('')}</w:pPr>${runXml}</w:p>`;
 }
 
-export function buildListXml(spec: ListBlockSpec, theme: PageDesignTheme): string {
+export function buildListXml(spec: ListBlockSpec, theme: PageDesignTheme, numIdOverride?: number): string {
   const firstSample = spec.items
     .map((it) => (typeof it === 'string' ? it : `${it.boldPrefix ?? ''} ${it.text}`))
     .join(' ');
@@ -464,11 +537,12 @@ export function buildListXml(spec: ListBlockSpec, theme: PageDesignTheme): strin
       : spec.direction;
   const isRtl = resolvedDir === 'rtl';
 
-  const numId = isRtl
+  const defaultNumId = isRtl
     ? ({ bullet: 1, decimal: 2, arabic_indic: 3, arabic_abjad: 4 }[spec.style] ?? 1)
     : spec.style === 'bullet'
       ? 5
       : 6;
+  const numId = numIdOverride ?? defaultNumId;
 
   const lineTwips = lineMultiplierToTwips(theme.rhythm.lineSpacingMultiplier);
 
@@ -1636,10 +1710,358 @@ export function buildFooterXml(options: {
 </w:ftr>`;
 }
 
+export function buildTimelineXml(
+  spec: TimelineBlockSpec,
+  theme: PageDesignTheme,
+  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
+): string {
+  const isRtl = (spec.direction ?? 'rtl') === 'rtl';
+  const phaseW = Math.round(contentWidthDxa * 0.24);
+  const bodyW = contentWidthDxa - phaseW;
+
+  const rows = spec.items
+    .map((item, idx) => {
+      const accent = sanitizeHexColor(item.accentHex, idx % 2 === 0 ? theme.colors.primary : theme.colors.accent);
+      const spineBorder = isRtl
+        ? `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="18" w:space="0" w:color="${accent}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>`
+        : `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/><w:right w:val="single" w:sz="18" w:space="0" w:color="${accent}"/>`;
+      const bodyBorder = `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
+
+      const descP = item.description
+        ? `<w:p><w:pPr>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="20" w:after="20" w:line="${lineMultiplierToTwips(1.22)}" w:lineRule="auto"/><w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>${buildRunXml({ text: item.description, fontSizePt: theme.scalePt.tableCell, colorHex: theme.colors.textMuted, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>`
+        : '';
+
+      return `
+  <w:tr>
+    <w:trPr><w:cantSplit/></w:trPr>
+    <w:tc>
+      <w:tcPr><w:tcW w:w="1200" w:type="pct"/><w:tcBorders>${spineBorder}</w:tcBorders><w:shd w:val="clear" w:color="auto" w:fill="${theme.colors.surfaceLight}"/><w:vAlign w:val="center"/></w:tcPr>
+      <w:p><w:pPr>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="20" w:after="20"/><w:jc w:val="center"/></w:pPr>${buildRunXml({ text: item.dateOrPhase, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.tableCell, colorHex: accent, bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr><w:tcW w:w="3800" w:type="pct"/><w:tcBorders>${bodyBorder}</w:tcBorders><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/><w:vAlign w:val="center"/></w:tcPr>
+      <w:p><w:pPr>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="20" w:after="10"/><w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>${buildRunXml({ text: item.title, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.body - 0.3, colorHex: theme.colors.primary, bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>
+      ${descP}
+    </w:tc>
+  </w:tr>`;
+    })
+    .join('\n');
+
+  return `
+<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="5000" w:type="pct"/>
+    ${isRtl ? '<w:bidiVisual/>' : ''}
+    <w:tblInd w:w="0" w:type="dxa"/>
+    <w:tblBorders>
+      <w:top w:val="single" w:sz="8" w:space="0" w:color="${theme.colors.primary}"/>
+      <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${theme.colors.accent}"/>
+      <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    </w:tblBorders>
+    <w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="160" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="160" w:type="dxa"/></w:tblCellMar>
+  </w:tblPr>
+  <w:tblGrid><w:gridCol w:w="${phaseW}"/><w:gridCol w:w="${bodyW}"/></w:tblGrid>
+  ${rows}
+</w:tbl>`;
+}
+
+export function buildPullQuoteXml(
+  spec: PullQuoteBlockSpec,
+  theme: PageDesignTheme,
+  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
+): string {
+  const isRtl = (spec.direction ?? 'rtl') === 'rtl';
+  const accent = sanitizeHexColor(spec.accentHex, theme.colors.accent);
+  const openMark = isRtl ? '«' : '“';
+  const closeMark = isRtl ? '»' : '”';
+  const attrP = spec.attribution
+    ? `<w:p><w:pPr><w:keepLines/>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="40" w:after="0"/><w:jc w:val="${isRtl ? 'end' : 'right'}"/></w:pPr>${buildRunXml({ text: `— ${spec.attribution}`, fontSizePt: theme.scalePt.caption + 0.5, colorHex: theme.colors.textMuted, bold: isRtl, italic: !isRtl, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>`
+    : '';
+
+  return `
+<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="5000" w:type="pct"/>
+    ${isRtl ? '<w:bidiVisual/>' : ''}
+    <w:tblInd w:w="0" w:type="dxa"/>
+    <w:tblBorders>
+      <w:top w:val="single" w:sz="12" w:space="0" w:color="${accent}"/>
+      <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:bottom w:val="single" w:sz="6" w:space="0" w:color="${theme.colors.borderSubtle}"/>
+      <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    </w:tblBorders>
+    <w:tblCellMar><w:top w:w="180" w:type="dxa"/><w:left w:w="320" w:type="dxa"/><w:bottom w:w="160" w:type="dxa"/><w:right w:w="320" w:type="dxa"/></w:tblCellMar>
+  </w:tblPr>
+  <w:tblGrid><w:gridCol w:w="${contentWidthDxa}"/></w:tblGrid>
+  <w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/></w:tcPr>
+    <w:p>
+      <w:pPr><w:keepLines/>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="20" w:after="40" w:line="${lineMultiplierToTwips(1.38)}" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>
+      ${buildRunXml({ text: `${openMark} `, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.body + 4, colorHex: accent, bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}
+      ${buildRunXml({ text: spec.text, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.body + 2, colorHex: theme.colors.primary, bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}
+      ${buildRunXml({ text: ` ${closeMark}`, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.body + 4, colorHex: accent, bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}
+    </w:p>
+    ${attrP}
+  </w:tc></w:tr>
+</w:tbl>`;
+}
+
+export function buildStatBarXml(
+  spec: StatBarBlockSpec,
+  theme: PageDesignTheme,
+  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
+): string {
+  const isRtl = (spec.direction ?? 'rtl') === 'rtl';
+  const blocks = spec.items.map((item, idx) => {
+    const pct = Math.max(1, Math.min(100, Math.round(item.valuePercent)));
+    const rem = Math.max(0, 100 - pct);
+    const barColor = sanitizeHexColor(item.colorHex, idx % 2 === 0 ? theme.colors.primary : theme.colors.accent);
+    const valTxt = item.valueLabel ?? `${pct}%`;
+
+    const fillDxa = Math.round((pct / 100) * contentWidthDxa);
+    const remDxa = Math.max(0, contentWidthDxa - fillDxa);
+    const fillPctU = Math.round(pct * 50);
+    const remPctU = 5000 - fillPctU;
+
+    const noBdr = `<w:tcBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tcBorders>`;
+
+    const labelRow = `
+  <w:tr><w:trPr><w:cantSplit/></w:trPr>
+    <w:tc><w:tcPr><w:tcW w:w="3800" w:type="pct"/>${noBdr}</w:tcPr>
+      <w:p><w:pPr><w:keepNext/>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="50" w:after="20"/><w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>${buildRunXml({ text: item.label, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.tableCell, colorHex: theme.colors.textBody, bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>
+    </w:tc>
+    <w:tc><w:tcPr><w:tcW w:w="1200" w:type="pct"/>${noBdr}</w:tcPr>
+      <w:p><w:pPr><w:keepNext/>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="50" w:after="20"/><w:jc w:val="${isRtl ? 'end' : 'right'}"/></w:pPr>${buildRunXml({ text: valTxt, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.tableCell, colorHex: barColor, bold: true, direction: detectTextDirection(valTxt) }, theme, false)}</w:p>
+    </w:tc>
+  </w:tr>`;
+
+    const barCells =
+      rem > 0
+        ? `<w:tc><w:tcPr><w:tcW w:w="${fillPctU}" w:type="pct"/>${noBdr}<w:shd w:val="clear" w:color="auto" w:fill="${barColor}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="140" w:lineRule="exact"/></w:pPr></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="${remPctU}" w:type="pct"/>${noBdr}<w:shd w:val="clear" w:color="auto" w:fill="E2E8F0"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="140" w:lineRule="exact"/></w:pPr></w:p></w:tc>`
+        : `<w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/>${noBdr}<w:shd w:val="clear" w:color="auto" w:fill="${barColor}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="140" w:lineRule="exact"/></w:pPr></w:p></w:tc>`;
+
+    const barTbl = `
+<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="5000" w:type="pct"/>
+    ${isRtl ? '<w:bidiVisual/>' : ''}
+    <w:tblInd w:w="0" w:type="dxa"/>
+    <w:tblBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tblBorders>
+    <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>
+  </w:tblPr>
+  <w:tblGrid>${rem > 0 ? `<w:gridCol w:w="${fillDxa}"/><w:gridCol w:w="${remDxa}"/>` : `<w:gridCol w:w="${contentWidthDxa}"/>`}</w:tblGrid>
+  <w:tr><w:trPr><w:cantSplit/></w:trPr>${barCells}</w:tr>
+</w:tbl>`;
+
+    const hdrTbl = `
+<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="5000" w:type="pct"/>
+    ${isRtl ? '<w:bidiVisual/>' : ''}
+    <w:tblInd w:w="0" w:type="dxa"/>
+    <w:tblBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tblBorders>
+    <w:tblCellMar><w:top w:w="10" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="20" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>
+  </w:tblPr>
+  <w:tblGrid><w:gridCol w:w="${Math.round(contentWidthDxa * 0.76)}"/><w:gridCol w:w="${Math.round(contentWidthDxa * 0.24)}"/></w:tblGrid>
+  ${labelRow}
+</w:tbl>`;
+
+    return `${hdrTbl}\n${barTbl}`;
+  });
+  return blocks.join('\n<w:p><w:pPr><w:spacing w:before="0" w:after="60" w:line="60" w:lineRule="exact"/></w:pPr></w:p>\n');
+}
+
+export function buildChecklistXml(
+  spec: ChecklistBlockSpec,
+  theme: PageDesignTheme,
+  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
+): string {
+  const isRtl = (spec.direction ?? 'rtl') === 'rtl';
+  const hasBadges = spec.items.some((i) => Boolean(i.statusBadge));
+  const checkW = Math.round(contentWidthDxa * 0.08);
+  const badgeW = hasBadges ? Math.round(contentWidthDxa * 0.18) : 0;
+  const textW = contentWidthDxa - checkW - badgeW;
+
+  const rows = spec.items
+    .map((item, idx) => {
+      const checked = item.checked !== false;
+      const mark = checked ? '☑' : '☐';
+      const markColor = checked ? theme.colors.accent : theme.colors.textMuted;
+      const fill = idx % 2 === 1 ? theme.colors.surfaceLight : 'FFFFFF';
+      const badgeColor = sanitizeHexColor(item.statusColorHex, checked ? theme.colors.primary : '92400E');
+      const badgeCell = hasBadges
+        ? `<w:tc><w:tcPr><w:tcW w:w="900" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${item.statusBadge ? badgeColor : fill}"/><w:vAlign w:val="center"/></w:tcPr>
+            <w:p><w:pPr>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="15" w:after="15"/><w:jc w:val="center"/></w:pPr>${item.statusBadge ? buildRunXml({ text: item.statusBadge, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.caption - 0.5, colorHex: 'FFFFFF', bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl) : ''}</w:p>
+           </w:tc>`
+        : '';
+
+      return `
+  <w:tr><w:trPr><w:cantSplit/></w:trPr>
+    <w:tc><w:tcPr><w:tcW w:w="400" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${fill}"/><w:vAlign w:val="center"/></w:tcPr>
+      <w:p><w:pPr><w:bidi w:val="0"/><w:spacing w:before="15" w:after="15"/><w:jc w:val="center"/></w:pPr>${buildRunXml({ text: mark, fontFamily: 'Segoe UI Symbol', latinFontFamily: 'Segoe UI Symbol', fontSizePt: theme.scalePt.body, colorHex: markColor, bold: true, direction: 'ltr' }, theme, false)}</w:p>
+    </w:tc>
+    <w:tc><w:tcPr><w:tcW w:w="${hasBadges ? 3700 : 4600}" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${fill}"/><w:vAlign w:val="center"/></w:tcPr>
+      <w:p><w:pPr>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="20" w:after="20" w:line="${lineMultiplierToTwips(1.22)}" w:lineRule="auto"/><w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>${buildRunXml({ text: item.text, fontSizePt: theme.scalePt.tableCell, colorHex: theme.colors.textBody, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>
+    </w:tc>
+    ${badgeCell}
+  </w:tr>`;
+    })
+    .join('\n');
+
+  const gridCols = hasBadges
+    ? `<w:gridCol w:w="${checkW}"/><w:gridCol w:w="${textW}"/><w:gridCol w:w="${badgeW}"/>`
+    : `<w:gridCol w:w="${checkW}"/><w:gridCol w:w="${textW}"/>`;
+
+  return `
+<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="5000" w:type="pct"/>
+    ${isRtl ? '<w:bidiVisual/>' : ''}
+    <w:tblInd w:w="0" w:type="dxa"/>
+    <w:tblBorders>
+      <w:top w:val="single" w:sz="8" w:space="0" w:color="${theme.colors.primary}"/>
+      <w:left w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/>
+      <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${theme.colors.primary}"/>
+      <w:right w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/>
+      <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/>
+      <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    </w:tblBorders>
+    <w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="130" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="130" w:type="dxa"/></w:tblCellMar>
+  </w:tblPr>
+  <w:tblGrid>${gridCols}</w:tblGrid>
+  ${rows}
+</w:tbl>`;
+}
+
+export function buildCodeBlockXml(
+  spec: CodeBlockSpec,
+  theme: PageDesignTheme,
+  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
+): string {
+  const isDark = (spec.themeVariant ?? 'dark') === 'dark';
+  const bg = isDark ? '0F172A' : 'F8FAFC';
+  const hdrBg = isDark ? '1E293B' : 'E2E8F0';
+  const fg = isDark ? 'E2E8F0' : '1E293B';
+  const hdrFg = isDark ? '38BDF8' : theme.colors.primary;
+  const borderCol = isDark ? '334155' : 'CBD5E1';
+
+  const headerRow =
+    spec.title || spec.language
+      ? `<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${hdrBg}"/></w:tcPr>
+          <w:p><w:pPr><w:keepNext/><w:bidi w:val="0"/><w:spacing w:before="15" w:after="15"/><w:jc w:val="left"/></w:pPr>
+            ${buildRunXml({ text: [spec.title, spec.language ? `[${spec.language.toUpperCase()}]` : ''].filter(Boolean).join('  '), fontFamily: 'Consolas', latinFontFamily: 'Consolas', fontSizePt: 8.5, colorHex: hdrFg, bold: true, direction: 'ltr' }, theme, false)}
+          </w:p>
+        </w:tc></w:tr>`
+      : '';
+
+  const lines = spec.code.split(/\r?\n/);
+  const codeParagraphs = lines
+    .map(
+      (line) =>
+        `<w:p><w:pPr><w:keepLines/><w:bidi w:val="0"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr>${buildRunXml({ text: line || ' ', fontFamily: 'Consolas', latinFontFamily: 'Consolas', fontSizePt: 9, colorHex: fg, direction: 'ltr' }, theme, false)}</w:p>`
+    )
+    .join('\n');
+
+  return `
+<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="5000" w:type="pct"/>
+    <w:tblInd w:w="0" w:type="dxa"/>
+    <w:tblBorders>
+      <w:top w:val="single" w:sz="6" w:space="0" w:color="${borderCol}"/>
+      <w:left w:val="single" w:sz="18" w:space="0" w:color="${theme.colors.accent}"/>
+      <w:bottom w:val="single" w:sz="6" w:space="0" w:color="${borderCol}"/>
+      <w:right w:val="single" w:sz="6" w:space="0" w:color="${borderCol}"/>
+      <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderCol}"/>
+    </w:tblBorders>
+    <w:tblCellMar><w:top w:w="90" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar>
+  </w:tblPr>
+  <w:tblGrid><w:gridCol w:w="${contentWidthDxa}"/></w:tblGrid>
+  ${headerRow}
+  <w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${bg}"/></w:tcPr>${codeParagraphs}</w:tc></w:tr>
+</w:tbl>`;
+}
+
+export function buildMultiColumnCardsXml(
+  spec: MultiColumnCardsBlockSpec,
+  theme: PageDesignTheme,
+  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
+): string {
+  const isRtl = (spec.direction ?? 'rtl') === 'rtl';
+  const count = spec.cards.length;
+  const gapPct = 2.5;
+  const cardPct = (100 - gapPct * (count - 1)) / count;
+
+  const gridCols: string[] = [];
+  const cells: string[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const card = spec.cards[i];
+    const barColor = sanitizeHexColor(card.accentHex, i % 2 === 0 ? theme.colors.primary : theme.colors.accent);
+    gridCols.push(`<w:gridCol w:w="${Math.round((cardPct / 100) * contentWidthDxa)}"/>`);
+
+    const badgeP = card.badge
+      ? `<w:p><w:pPr>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="10" w:after="20"/><w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>${buildRunXml({ text: card.badge, fontFamily: theme.fonts.arabicHeading, fontSizePt: Math.max(8, theme.scalePt.caption - 0.5), colorHex: barColor, bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>`
+      : '';
+
+    cells.push(`
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="${Math.round(cardPct * 50)}" w:type="pct"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:sz="22" w:space="0" w:color="${barColor}"/>
+          <w:left w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/>
+          <w:bottom w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/>
+          <w:right w:val="single" w:sz="4" w:space="0" w:color="${theme.colors.borderSubtle}"/>
+        </w:tcBorders>
+        <w:shd w:val="clear" w:color="auto" w:fill="${theme.colors.surfaceLight}"/>
+        <w:vAlign w:val="top"/>
+      </w:tcPr>
+      ${badgeP}
+      <w:p><w:pPr>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="20" w:after="40"/><w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>${buildRunXml({ text: card.title, fontFamily: theme.fonts.arabicHeading, fontSizePt: theme.scalePt.body - 0.2, colorHex: theme.colors.primary, bold: true, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>
+      <w:p><w:pPr>${isRtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}<w:spacing w:before="0" w:after="20" w:line="${lineMultiplierToTwips(1.26)}" w:lineRule="auto"/><w:jc w:val="${isRtl ? 'start' : 'left'}"/></w:pPr>${buildRunXml({ text: card.body, fontSizePt: theme.scalePt.tableCell, colorHex: theme.colors.textBody, direction: isRtl ? 'rtl' : 'ltr' }, theme, isRtl)}</w:p>
+    </w:tc>`);
+
+    if (i < count - 1) {
+      gridCols.push(`<w:gridCol w:w="${Math.round((gapPct / 100) * contentWidthDxa)}"/>`);
+      cells.push(`
+    <w:tc>
+      <w:tcPr><w:tcW w:w="${Math.round(gapPct * 50)}" w:type="pct"/>
+        <w:tcBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tcBorders>
+      </w:tcPr>
+      <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>
+    </w:tc>`);
+    }
+  }
+
+  return `
+<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="5000" w:type="pct"/>
+    ${isRtl ? '<w:bidiVisual/>' : ''}
+    <w:tblInd w:w="0" w:type="dxa"/>
+    <w:tblBorders>
+      <w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    </w:tblBorders>
+    <w:tblCellMar><w:top w:w="130" w:type="dxa"/><w:left w:w="150" w:type="dxa"/><w:bottom w:w="130" w:type="dxa"/><w:right w:w="150" w:type="dxa"/></w:tblCellMar>
+  </w:tblPr>
+  <w:tblGrid>${gridCols.join('')}</w:tblGrid>
+  <w:tr><w:trPr><w:cantSplit/></w:trPr>${cells.join('')}</w:tr>
+</w:tbl>`;
+}
+
 export function buildComposableBlockXml(
   block: ComposableBlock,
   theme: PageDesignTheme,
-  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
+  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA,
+  listNumIdOverride?: number
 ): string {
   switch (block.type) {
     case 'heading':
@@ -1647,7 +2069,7 @@ export function buildComposableBlockXml(
     case 'paragraph':
       return buildParagraphXml(block, theme);
     case 'list':
-      return buildListXml(block, theme);
+      return buildListXml(block, theme, listNumIdOverride);
     case 'table':
       return buildTableXml(block, theme, contentWidthDxa);
     case 'callout':
@@ -1658,6 +2080,18 @@ export function buildComposableBlockXml(
       return buildTwoColumnComparisonXml(block, theme, contentWidthDxa);
     case 'keyValueMeta':
       return buildKeyValueMetaXml(block, theme, contentWidthDxa);
+    case 'timeline':
+      return buildTimelineXml(block, theme, contentWidthDxa);
+    case 'pullQuote':
+      return buildPullQuoteXml(block, theme, contentWidthDxa);
+    case 'statBar':
+      return buildStatBarXml(block, theme, contentWidthDxa);
+    case 'checklist':
+      return buildChecklistXml(block, theme, contentWidthDxa);
+    case 'codeBlock':
+      return buildCodeBlockXml(block, theme, contentWidthDxa);
+    case 'multiColumnCards':
+      return buildMultiColumnCardsXml(block, theme, contentWidthDxa);
     case 'signatureBlock':
       return buildSignatureBlockXml(block, theme, contentWidthDxa);
     case 'divider':
@@ -1684,6 +2118,52 @@ export function buildBlockSequenceXml(
       fragments.push(buildTableSpacerXml());
     }
     fragments.push(buildComposableBlockXml(curr, theme, contentWidthDxa));
+  }
+  return fragments;
+}
+
+/**
+ * Async sequence builder that ALSO allocates fresh restarting <w:num> entries with
+ * <w:startOverride w:val="1"/> for every ordered list block so separate numbered lists
+ * NEVER continue an earlier list's counter (fixes 4-5-6 bug!).
+ */
+export async function buildBlockSequenceWithPackage(
+  blocks: ComposableBlock[],
+  theme: PageDesignTheme,
+  pkg: DocxPackage,
+  contentWidthDxa: number = DEFAULT_CONTENT_WIDTH_DXA
+): Promise<string[]> {
+  const fragments: string[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const curr = blocks[i];
+    const prev = i > 0 ? blocks[i - 1] : null;
+    if (prev && isTableBackedBlock(prev) && isTableBackedBlock(curr)) {
+      fragments.push(buildTableSpacerXml());
+    }
+
+    let listNumIdOverride: number | undefined;
+    if (curr.type === 'list' && curr.style !== 'bullet') {
+      const sample = curr.items
+        .map((it) => (typeof it === 'string' ? it : `${it.boldPrefix ?? ''} ${it.text}`))
+        .join(' ');
+      const resolvedDir: 'rtl' | 'ltr' =
+        curr.direction === 'auto' || !curr.direction ? detectTextDirection(sample) : curr.direction;
+      const abstractId =
+        resolvedDir === 'ltr'
+          ? 6
+          : curr.style === 'arabic_indic'
+            ? 3
+            : curr.style === 'arabic_abjad'
+              ? 4
+              : 2;
+      listNumIdOverride = await pkg.allocateRestartingListNumId(
+        abstractId,
+        theme.fonts.arabicBody,
+        theme.fonts.latinBody
+      );
+    }
+
+    fragments.push(buildComposableBlockXml(curr, theme, contentWidthDxa, listNumIdOverride));
   }
   return fragments;
 }

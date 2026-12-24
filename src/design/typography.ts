@@ -68,12 +68,20 @@ export const ARABIC_FONT_REGISTRY: ArabicFontSpec[] = [
     idealFor: 'Modern executive reports, dashboards, corporate proposals, policy manuals',
   },
   {
+    name: 'Dubai',
+    category: 'modern_sans',
+    recommendedLatinPairing: 'Segoe UI',
+    recommendedLineSpacing: 1.3,
+    recommendedBodyPt: 11.5,
+    idealFor: 'Installed-safe modern Windows/Office bilingual tech specs, Malzamas, executive summaries',
+  },
+  {
     name: 'IBM Plex Sans Arabic',
     category: 'modern_sans',
     recommendedLatinPairing: 'IBM Plex Sans',
     recommendedLineSpacing: 1.35,
     recommendedBodyPt: 11,
-    idealFor: 'Bilingual technical documentation, architecture specs, modern corporate handbooks',
+    idealFor: 'Optional external font for bilingual technical specs (fallback to Dubai/Cairo when uninstalled)',
   },
   {
     name: 'Scheherazade New',

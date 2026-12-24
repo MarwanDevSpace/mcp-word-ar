@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { planDocumentFromBrief } from '../../src/design/archetypes.js';
+import { auditThemeContrast, getContrastRatio, hardenThemePaletteContrast } from '../../src/design/design_intelligence.js';
+import { detectDisciplineRegister, DISCIPLINE_REGISTERS } from '../../src/design/discipline_registers.js';
 import { listThemes, resolveTheme } from '../../src/design/themes.js';
 import { ArabicTextRepairEngine } from '../../src/domain/text_repair.js';
 import {
@@ -123,5 +125,30 @@ describe('Unit: Security Guards & Design System', () => {
 
     const unknownPlan = planDocumentFromBrief('xyz random brief');
     expect(unknownPlan.matchedArchetype.confidenceScore).toBeLessThan(0.5);
+    expect(unknownPlan.userAlignmentBrief.preBuildSummaryLines.length).toBeGreaterThanOrEqual(4);
+    expect(unknownPlan.contrastAudit.passesWcagAA).toBe(true);
+  });
+
+  it('enforces WCAG 2.1 contrast math, auto-hardens unreadable overrides, and routes all 12 disciplines', () => {
+    expect(getContrastRatio('000000', 'FFFFFF')).toBe(21);
+    expect(getContrastRatio('FFFFFF', 'FFFFFF')).toBe(1);
+
+    for (const theme of listThemes()) {
+      const audit = auditThemeContrast(theme);
+      expect(audit.passesWcagAA, `Theme ${theme.id} failed WCAG AA: ${audit.warnings.join('; ')}`).toBe(true);
+    }
+
+    // Deliberately unreadable pastel primary & light gray body override
+    const badTheme = resolveTheme('modern_executive', { primary: 'FFFFAA', textBody: 'CCCCCC', accent: 'FFFFCC' });
+    const hardened = hardenThemePaletteContrast(badTheme);
+    expect(hardened.adjustments.length).toBeGreaterThanOrEqual(2);
+    expect(hardened.audit.passesWcagAA).toBe(true);
+    expect(hardened.audit.passesWcagAAA).toBe(true);
+
+    expect(DISCIPLINE_REGISTERS.length).toBe(12);
+    expect(detectDisciplineRegister('ملزمة محاضرة في طب القلب السريري', 'study_malzama').id).toBe('medicine_clinical');
+    expect(detectDisciplineRegister('عقد قانوني ملزم واتفاقية سرية NDA', 'legal_contract').id).toBe('law_judiciary');
+    expect(detectDisciplineRegister('تقرير مالي ربع سنوي عن الإيرادات والربحية', 'executive_report').id).toBe('finance_economics');
+    expect(detectDisciplineRegister('دراسة في مقاصد الشريعة والفقه المقارن', 'academic_research').id).toBe('islamic_sharia_fiqh');
   });
 });

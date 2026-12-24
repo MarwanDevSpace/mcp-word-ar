@@ -9,10 +9,13 @@ description: High-precision Arabic eloquence, editorial register, punctuation, n
 Guarantees publication-grade Arabic eloquence, genre-accurate editorial register, impeccable Arabic punctuation, safe orthography, and corruption-free mixed Arabic/English text using `word_repair_arabic_text` and `word_find_replace`.
 
 ## Core Editorial Protocol
-1. **Match Register to Genre**: Select the exact stylistic register before writing a single word (Diwani Ministerial, Peer-Reviewed Academic, Crisp Executive, Binding Legal, Procedural SOP, or Technical Bilingual). Eliminate AI filler phrases, redundant synonyms, and calqued English idioms.
-2. **Enforce Authentic Arabic Punctuation**:
-   - In Arabic text, always use **`،`** (comma), **`؛`** (semicolon), **`؟`** (question mark), **`«...»`** (guillemets), **`﴿...﴾`** (Quranic brackets), and **`…`** (ellipsis).
-   - Zero space before punctuation; exactly one space after punctuation; zero space inside parentheses or after the conjunction `و` (`والعلم`).
+1. **Load the Discipline Register (`word://linguistics/discipline-registers`)**: Match register, terminology, and numeral conventions to one of the **12 specialized disciplines** (Islamic/Sharia, Academic Humanities, CS/AI, Medicine/Clinical, Law/Judiciary, Finance/Economics, Engineering/Energy, Education/Malzama, Executive Governance, STEM, Editorial/Literary, Multilingual Localization).
+2. **Eliminate AI Clichés & Literal Calques**: Avoid filler intros, redundant synonyms, and robotic translations in EVERY language (Arabic, English, French, German, Spanish). Draft native-quality prose for each language.
+3. **Enforce Language-Authentic Punctuation**:
+   - **Arabic**: **`،`**, **`؛`**, **`؟`**, **`«...»`**, **`﴿...﴾`**, **`…`** (zero space before, one space after, no space after `و`).
+   - **French**: narrow non-breaking space before `: ; ? !` and inside `« … »`.
+   - **German**: capitalize all nouns and respect clean compound morphology.
+   - **Spanish**: preserve paired `¿…?` and `¡…!`.
 3. **Maintain Strict Numeral Consistency**:
    - Academic papers, official letters, contracts, books → **Eastern Arabic (`٠-٩`)** consistently.
    - Executive reports, financial tables, bilingual technical specs → **Western Arabic (`0-9`)** consistently.

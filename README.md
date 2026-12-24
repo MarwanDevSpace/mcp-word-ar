@@ -5,7 +5,7 @@
 # `mcp-word-ar` — خادم وميثاق هندسة مستندات وورد العربية الاحترافية
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.1.0-1B365D.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-2.2.0-1B365D.svg)](package.json)
 [![Node Version](https://img.shields.io/badge/node-%3E%3D18.18.0-brightgreen.svg)](https://nodejs.org/)
 [![MCP SDK](https://img.shields.io/badge/MCP%20SDK-1.32.x-6B21A8.svg)](https://modelcontextprotocol.io)
 [![Author](https://img.shields.io/badge/Author-MarwanDevSpace-orange.svg)](https://github.com/MarwanDevSpace)
@@ -16,13 +16,13 @@
 
 ---
 
-## لماذا `mcp-word-ar` (`v2.1.0`)؟
+## لماذا `mcp-word-ar` (`v2.2.0`)؟
 
 بُني **`mcp-word-ar`** من الصفر كنسخة مطوّرة جذرياً ومستقلة تماماً عن الجيل السابق لتجاوز كل قيود التحرير السطحي والوصول إلى مستوى **دور النشر والمؤسسات الرسمية**:
 
 - **تعديل موضعي حقيقي بلا فقدان بيانات (True In-Place OOXML DOM)**: فتح وتعديل أي ملف `.docx` موجود على القرص مع الحفاظ التام على محتواه وأنماطه ووسائطه وحواشيه وعلاقاته.
-- **تصميم مخصّص لكل موضوع بلا قوالب مكررة (6 Cover Layouts · 7 Themes · 9 Archetypes)**: 6 معماريات أغلفة (`academic_crest`, `editorial_hero`, `malzama_modern`, `tech_blueprint`, `executive_split`, `minimal_typographic`)، ثيم `malzama_modern` للملازم الجامعية، `paletteOverride` لكل مجال، كتل `kpiGrid` و`twoColumnComparison` و`keyValueMeta`، وبطاقات `exam_tip`/`definition`/`verse`.
-- **استوديو Python المدمج (`word_generate_visual` — Stage 3.6)**: توليد رسوم بيانية ومخططات عالية الدقة (`bar_chart`, `line_chart`, `donut_chart`, `process_flow`, `architecture_diagram`, `cover_banner`) بعربية مشكّلة سليمة (`arabic_reshaper` + `python-bidi`) مباشرة إلى `assets/` مع خيار التضمين الفوري.
+- **تمنطق تصميمي وتباين رياضي `WCAG 2.1` + ١٢ اختصاصاً لغوياً (`word://linguistics/discipline-registers`)**: فحص وتحصين تلقائي لنسب التباين (`>= 7.0:1` للمتن، `>= 4.5:1` للعناوين واللافتات)، وكشف الخطوط المثبّتة، وقواعد بلاغية للعربية والإنجليزية والفرنسية والألمانية والإسبانية، وبروتوكول مراجعة منضبطة قبل وبعد البناء.
+- **١٧ كتلة بصرية OOXML + ١٠ رسوم Python عالية الدقة (`word_generate_visual`)**: تشمل `timeline`، `pullQuote`، `statBar`، `checklist`، `codeBlock`، `multiColumnCards`، `kpiGrid`، `twoColumnComparison`، `keyValueMeta`، وإعادة ترقيم مستقلة لكل قائمة (`w:startOverride="1"`)، بالإضافة إلى `radar_chart`، `matrix_2x2`، `timeline_graphic`، `grouped_comparison`، و`process_flow`، و`architecture_diagram`.
 - **امتثال صارم لمعيار ECMA-376 وBiDi**: حفظ ترتيب أبناء `<w:pPr>` و`<w:rPr>` وسمات Word (`paraId`/`rsidR`)، فرض خصائص الخط المعقّد (`w:cs`/`w:szCs`/`w:bCs`/`w:lang w:bidi="ar-SA"`)، وحل انحراف العناوين العربية والمختلطة بوضع `ecma_start`.
 - **تصيير بصري حقيقي وكشف عيوب فعلي (`Stage 6 Gate`)**: تصدير عبر **Microsoft Word COM** (Windows) أو **LibreOffice** → PDF → **PyMuPDF / pypdfium2 / pdftoppm** إلى `Pages/page_XX.png` مع تحليل حقيقي لعيوب OOXML وكشف الصفحات الأخيرة شبه الفارغة.
 - **ميثاق تشغيل موحّد للبيئات المكتبية ([`Word.md`](Word.md))**: جاهز للوضع المباشر في **Antigravity · Claude Desktop · Cursor · Windsurf · Codex · Cline · VS Code**، ومتاح أيضاً عبر المورد الحي `word://master/Word.md` وعبر الأمر `npx -y mcp-word-ar --print-charter > Word.md`.

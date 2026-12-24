@@ -8,8 +8,32 @@ export const themeIdSchema = z
     'royal_diwani',
     'legal_formal',
     'bilingual_tech',
+    'malzama_modern',
   ])
-  .describe('Publication design theme ID (editorial_classic, academic_islamic, modern_executive, royal_diwani, legal_formal, bilingual_tech).');
+  .describe('Publication design theme ID (editorial_classic, academic_islamic, modern_executive, royal_diwani, legal_formal, bilingual_tech, malzama_modern).');
+
+export const paletteOverrideSchema = z
+  .object({
+    primary: z.string().optional().describe('6-char hex primary color override (no #).'),
+    accent: z.string().optional().describe('6-char hex accent color override (no #).'),
+    textBody: z.string().optional().describe('6-char hex body text color override.'),
+    textMuted: z.string().optional().describe('6-char hex muted text color override.'),
+    surfaceLight: z.string().optional().describe('6-char hex light card/zebra tint override.'),
+    surfaceVerse: z.string().optional().describe('6-char hex verse/tip tint override.'),
+    borderSubtle: z.string().optional().describe('6-char hex subtle border color override.'),
+  })
+  .describe('Optional domain-specific hex palette override so every topic has a distinct visual identity.');
+
+export const coverLayoutSchema = z
+  .enum([
+    'academic_crest',
+    'editorial_hero',
+    'malzama_modern',
+    'tech_blueprint',
+    'executive_split',
+    'minimal_typographic',
+  ])
+  .describe('Architectural cover composition variant (eliminates repetitive generic covers).');
 
 export const pageSizeSchema = z
   .enum(['A4', 'Letter', 'A3', 'B5', 'Royal'])
@@ -38,14 +62,19 @@ export const textRunSchema = z.object({
 });
 
 export const coverPageSchema = z.object({
+  layout: coverLayoutSchema.optional().default('editorial_hero'),
   institution: z.string().optional().describe('Top institution / ministry / university line.'),
   eyebrow: z.string().optional().describe('Category eyebrow label above main title.'),
+  badgeText: z.string().optional().describe('Optional compact badge/pill label (e.g. "CS-402", "v2.1 SPEC", "بحث محكّم").'),
   title: z.string().min(1).describe('Main cover title.'),
   subtitle: z.string().optional().describe('Cover subtitle or descriptive tagline.'),
   author: z.string().optional().describe('Author / researcher / preparing team.'),
   organization: z.string().optional().describe('Department or organization name.'),
   date: z.string().optional().describe('Publication date string (Hijri and/or Gregorian).'),
   referenceNumber: z.string().optional().describe('Official reference or document control number.'),
+  coverImagePath: z.string().optional().describe('Optional path (inside workspace, ideally assets/) to bespoke Python cover_banner or Nano Banana editorial artwork PNG/JPG.'),
+  coverImageWidthPx: z.number().positive().max(650).optional().describe('Optional cover artwork display width in px (auto-scaled to preserve aspect ratio).'),
+  highlights: z.array(z.string()).max(5).optional().describe('Optional 2–4 concise cover highlights, objectives, or executive takeaways.'),
   metadata: z
     .array(z.object({ label: z.string(), value: z.string() }))
     .optional()
@@ -77,6 +106,7 @@ export const composableBlockSchema = z.discriminatedUnion('type', [
     fontSizePt: z.number().positive().max(72).optional(),
     colorHex: z.string().optional(),
     bottomRule: z.boolean().optional().describe('Add decorative subtle accent rule underneath heading.'),
+    styleVariant: z.enum(['classic', 'accent_bar', 'banner']).optional().default('classic').describe('Visual heading treatment: classic editorial, vertical accent bar, or shaded section banner.'),
     pageBreakBefore: z.boolean().optional().describe('Start this heading cleanly on a new page (ideal for Chapters).'),
   }),
   z.object({
@@ -115,7 +145,7 @@ export const composableBlockSchema = z.discriminatedUnion('type', [
         ])
       )
       .min(1),
-    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+    direction: z.enum(['rtl', 'ltr', 'auto']).optional().default('auto'),
     fontFamily: z.string().optional(),
     fontSizePt: z.number().positive().max(48).optional(),
   }),
@@ -134,13 +164,56 @@ export const composableBlockSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('callout'),
-    variant: z.enum(['verse', 'hadith', 'summary', 'info', 'warning', 'legal_notice']).default('info'),
+    variant: z.enum(['verse', 'hadith', 'summary', 'info', 'warning', 'legal_notice', 'exam_tip', 'definition']).default('info'),
     title: z.string().optional(),
     text: z.string().min(1),
     source: z.string().optional().describe('Citation / Surah & Ayah / Hadith source.'),
     direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
     fontFamily: z.string().optional(),
     fontSizePt: z.number().positive().max(48).optional(),
+  }),
+  z.object({
+    type: z.literal('kpiGrid'),
+    items: z
+      .array(
+        z.object({
+          value: z.string().min(1).describe('Prominent metric/stat value (e.g. "98.4%", "17", "250 ms").'),
+          label: z.string().min(1).describe('Short metric label.'),
+          sublabel: z.string().optional().describe('Optional context or delta note.'),
+          accentHex: z.string().optional().describe('Optional card top-bar hex color.'),
+        })
+      )
+      .min(2)
+      .max(4),
+    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+  }),
+  z.object({
+    type: z.literal('twoColumnComparison'),
+    rightColumn: z.object({
+      title: z.string().min(1),
+      items: z.array(z.string()).min(1),
+      accentHex: z.string().optional(),
+    }),
+    leftColumn: z.object({
+      title: z.string().min(1),
+      items: z.array(z.string()).min(1),
+      accentHex: z.string().optional(),
+    }),
+    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+  }),
+  z.object({
+    type: z.literal('keyValueMeta'),
+    items: z
+      .array(
+        z.object({
+          label: z.string().min(1),
+          value: z.string().min(1),
+        })
+      )
+      .min(1),
+    columns: z.union([z.literal(2), z.literal(4)]).optional().default(2),
+    direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+    styleVariant: z.enum(['tinted', 'minimal', 'bordered']).optional().default('tinted'),
   }),
   z.object({
     type: z.literal('signatureBlock'),

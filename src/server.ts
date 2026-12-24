@@ -4,7 +4,7 @@ import { registerAllWordResources } from './resources/index.js';
 import { registerAllWordTools } from './tools/index.js';
 
 export const SERVER_NAME = 'mcp-word-ar';
-export const SERVER_VERSION = '2.0.0';
+export const SERVER_VERSION = '2.1.0';
 
 export function createWordArServer(): McpServer {
   const server = new McpServer(
@@ -19,7 +19,7 @@ export function createWordArServer(): McpServer {
         prompts: {},
       },
       instructions:
-        'mcp-word-ar v2.0.0 — Publication-grade Arabic & bilingual Microsoft Word (.docx) MCP server organized into a strict 6-stage pipeline (Plan/Inspect -> Create/Compose -> Author In-Place -> Linguistics/Templates -> OpenXML/BiDi Surgery -> Visual QA Gate). Read resource word://master/Word.md for the complete operating charter.',
+        'mcp-word-ar v2.1.0 — Bespoke, topic-adaptive Arabic & bilingual Microsoft Word (.docx) MCP server organized into a strict 6-stage pipeline (17 tools: Plan/Inspect -> Create/Compose with 6 distinct cover architectures -> Author In-Place + built-in Python Visual Studio -> Linguistics/Templates -> OpenXML/BiDi Surgery -> Visual QA Gate). Read resource word://master/Word.md for the complete operating charter.',
     }
   );
 

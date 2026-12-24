@@ -189,7 +189,6 @@ function buildThemeStylesXml(theme: PageDesignTheme, arabicFont: string, latinFo
     <w:qFormat/>
     <w:pPr>
       <w:widowControl/>
-      <w:bidi/>
       <w:spacing w:after="${afterTwips}" w:line="${lineTwips}" w:lineRule="auto"/>
     </w:pPr>
     <w:rPr>
@@ -197,6 +196,29 @@ function buildThemeStylesXml(theme: PageDesignTheme, arabicFont: string, latinFo
       <w:color w:val="${theme.colors.textBody}"/>
       <w:sz w:val="${bodySizeHalf}"/>
       <w:szCs w:val="${bodySizeHalf}"/>
+      <w:lang w:val="en-US" w:bidi="ar-SA"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOCHeading">
+    <w:name w:val="TOC Heading"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:widowControl/>
+      <w:bidi/>
+      <w:spacing w:before="${hBefore}" w:after="${hAfter}" w:line="${lineTwips}" w:lineRule="auto"/>
+      <w:jc w:val="start"/>
+    </w:pPr>
+    <w:rPr>
+      <w:rFonts w:ascii="${escapeXml(latinFont)}" w:hAnsi="${escapeXml(latinFont)}" w:cs="${escapeXml(arabicFont)}"/>
+      <w:b/>
+      <w:bCs/>
+      <w:color w:val="${theme.colors.primary}"/>
+      <w:sz w:val="${ptToHalfPt(theme.scalePt.h1)}"/>
+      <w:szCs w:val="${ptToHalfPt(theme.scalePt.h1)}"/>
       <w:rtl/>
       <w:lang w:val="en-US" w:bidi="ar-SA"/>
     </w:rPr>
@@ -218,12 +240,9 @@ function buildThemeStylesXml(theme: PageDesignTheme, arabicFont: string, latinFo
     </w:pPr>
     <w:rPr>
       <w:rFonts w:ascii="${escapeXml(latinFont)}" w:hAnsi="${escapeXml(latinFont)}" w:cs="${escapeXml(arabicFont)}"/>
-      <w:i/>
-      <w:iCs/>
       <w:color w:val="${theme.colors.textMuted}"/>
       <w:sz w:val="${ptToHalfPt(theme.scalePt.caption)}"/>
       <w:szCs w:val="${ptToHalfPt(theme.scalePt.caption)}"/>
-      <w:rtl/>
     </w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="FootnoteText">
@@ -271,7 +290,7 @@ function buildThemeStylesXml(theme: PageDesignTheme, arabicFont: string, latinFo
 </w:styles>`;
 }
 
-function buildNumberingXml(arabicFont: string): string {
+function buildNumberingXml(arabicFont: string, latinFont: string = 'Segoe UI'): string {
   const mkBulletLevels = () => {
     const glyphs = ['•', '◦', '▪'];
     return [0, 1, 2]
@@ -282,7 +301,7 @@ function buildNumberingXml(arabicFont: string): string {
       <w:numFmt w:val="bullet"/>
       <w:lvlText w:val="${glyphs[ilvl]}"/>
       <w:lvlJc w:val="right"/>
-      <w:pPr><w:bidi/><w:ind w:left="${(ilvl + 1) * 720}" w:hanging="360"/></w:pPr>
+      <w:pPr><w:bidi/><w:ind w:left="${(ilvl + 1) * 540}" w:hanging="320"/></w:pPr>
       <w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="${escapeXml(arabicFont)}"/></w:rPr>
     </w:lvl>`
       )
@@ -298,8 +317,40 @@ function buildNumberingXml(arabicFont: string): string {
       <w:numFmt w:val="${numFmt}"/>
       <w:lvlText w:val="%${ilvl + 1}${suffix}"/>
       <w:lvlJc w:val="right"/>
-      <w:pPr><w:bidi/><w:ind w:left="${(ilvl + 1) * 720}" w:hanging="360"/></w:pPr>
+      <w:pPr><w:bidi/><w:ind w:left="${(ilvl + 1) * 540}" w:hanging="320"/></w:pPr>
       <w:rPr><w:rFonts w:ascii="${escapeXml(arabicFont)}" w:hAnsi="${escapeXml(arabicFont)}" w:cs="${escapeXml(arabicFont)}"/><w:rtl/></w:rPr>
+    </w:lvl>`
+      )
+      .join('');
+
+  const mkLtrBulletLevels = () => {
+    const glyphs = ['•', '◦', '▪'];
+    return [0, 1, 2]
+      .map(
+        (ilvl) => `
+    <w:lvl w:ilvl="${ilvl}">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="${glyphs[ilvl]}"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr><w:bidi w:val="0"/><w:ind w:left="${(ilvl + 1) * 540}" w:hanging="320"/></w:pPr>
+      <w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:rtl w:val="0"/></w:rPr>
+    </w:lvl>`
+      )
+      .join('');
+  };
+
+  const mkLtrOrderedLevels = () =>
+    [0, 1, 2]
+      .map(
+        (ilvl) => `
+    <w:lvl w:ilvl="${ilvl}">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:lvlText w:val="%${ilvl + 1}."/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr><w:bidi w:val="0"/><w:ind w:left="${(ilvl + 1) * 540}" w:hanging="320"/></w:pPr>
+      <w:rPr><w:rFonts w:ascii="${escapeXml(latinFont)}" w:hAnsi="${escapeXml(latinFont)}" w:cs="${escapeXml(latinFont)}"/><w:rtl w:val="0"/></w:rPr>
     </w:lvl>`
       )
       .join('');
@@ -322,10 +373,20 @@ function buildNumberingXml(arabicFont: string): string {
     <w:multiLevelType w:val="hybridMultilevel"/>
     ${mkOrderedLevels('arabicAbjad', ' -')}
   </w:abstractNum>
+  <w:abstractNum w:abstractNumId="5">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    ${mkLtrBulletLevels()}
+  </w:abstractNum>
+  <w:abstractNum w:abstractNumId="6">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    ${mkLtrOrderedLevels()}
+  </w:abstractNum>
   <w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num>
   <w:num w:numId="2"><w:abstractNumId w:val="2"/></w:num>
   <w:num w:numId="3"><w:abstractNumId w:val="3"/></w:num>
   <w:num w:numId="4"><w:abstractNumId w:val="4"/></w:num>
+  <w:num w:numId="5"><w:abstractNumId w:val="5"/></w:num>
+  <w:num w:numId="6"><w:abstractNumId w:val="6"/></w:num>
 </w:numbering>`;
 }
 
@@ -421,7 +482,7 @@ export class DocxPackage {
       'docProps/app.xml',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
-  <Application>mcp-word-ar v2.0.0</Application>
+  <Application>mcp-word-ar v2.1.0</Application>
 </Properties>`
     );
 
@@ -437,7 +498,7 @@ export class DocxPackage {
     );
 
     zip.file('word/styles.xml', buildThemeStylesXml(theme, arabicFont, latinFont));
-    zip.file('word/numbering.xml', buildNumberingXml(arabicFont));
+    zip.file('word/numbering.xml', buildNumberingXml(arabicFont, latinFont));
 
     zip.file(
       'word/settings.xml',
@@ -560,9 +621,41 @@ export class DocxPackage {
   /**
    * Ensures word/numbering.xml exists even when editing an external .docx that lacked lists.
    */
-  public async ensureNumberingPart(arabicFont: string = 'Amiri'): Promise<void> {
+  public async ensureNumberingPart(arabicFont: string = 'Amiri', latinFont: string = 'Segoe UI'): Promise<void> {
     if (!this.hasPart('word/numbering.xml')) {
-      this.writeTextPart('word/numbering.xml', buildNumberingXml(arabicFont));
+      this.writeTextPart('word/numbering.xml', buildNumberingXml(arabicFont, latinFont));
+    } else {
+      const existing = await this.readTextPart('word/numbering.xml');
+      if (!existing.includes('w:numId="5"') || !existing.includes('w:numId="6"')) {
+        // Safely ensure LTR list definitions exist when upgrading an older archive
+        let updated = existing;
+        if (!updated.includes('w:abstractNumId="5"')) {
+          const glyphs = ['•', '◦', '▪'];
+          const abs5 = `
+  <w:abstractNum w:abstractNumId="5">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    ${[0, 1, 2].map((ilvl) => `<w:lvl w:ilvl="${ilvl}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${glyphs[ilvl]}"/><w:lvlJc w:val="left"/><w:pPr><w:bidi w:val="0"/><w:ind w:left="${(ilvl + 1) * 540}" w:hanging="320"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:rtl w:val="0"/></w:rPr></w:lvl>`).join('')}
+  </w:abstractNum>`;
+          updated = updated.replace(/<w:num\b/, `${abs5}\n  <w:num`);
+        }
+        if (!updated.includes('w:abstractNumId="6"')) {
+          const abs6 = `
+  <w:abstractNum w:abstractNumId="6">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    ${[0, 1, 2].map((ilvl) => `<w:lvl w:ilvl="${ilvl}"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%${ilvl + 1}."/><w:lvlJc w:val="left"/><w:pPr><w:bidi w:val="0"/><w:ind w:left="${(ilvl + 1) * 540}" w:hanging="320"/></w:pPr><w:rPr><w:rFonts w:ascii="${escapeXml(latinFont)}" w:hAnsi="${escapeXml(latinFont)}" w:cs="${escapeXml(latinFont)}"/><w:rtl w:val="0"/></w:rPr></w:lvl>`).join('')}
+  </w:abstractNum>`;
+          updated = updated.replace(/<w:num\b/, `${abs6}\n  <w:num`);
+        }
+        if (!updated.includes('w:numId="5"')) {
+          updated = updated.replace('</w:numbering>', '  <w:num w:numId="5"><w:abstractNumId w:val="5"/></w:num>\n</w:numbering>');
+        }
+        if (!updated.includes('w:numId="6"')) {
+          updated = updated.replace('</w:numbering>', '  <w:num w:numId="6"><w:abstractNumId w:val="6"/></w:num>\n</w:numbering>');
+        }
+        if (updated !== existing) {
+          this.writeTextPart('word/numbering.xml', updated);
+        }
+      }
     }
     await this.ensureContentTypeOverride('/word/numbering.xml', CONTENT_TYPES.NUMBERING);
     await this.ensureDocumentRelationship(REL_TYPES.NUMBERING, 'numbering.xml');

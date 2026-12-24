@@ -165,7 +165,7 @@ export function registerAllWordPrompts(server: McpServer): void {
     'bilingual_arabic_english_document',
     {
       title: 'Compose Harmonized Bilingual Arabic-English Specification / Proposal',
-      description: 'Builds a clean bilingual Arabic + English document using bilingual_tech theme (IBM Plex Sans Arabic + Segoe UI), isolated LTR English blocks, Unicode BiDi isolates around inline terms, and visual QA.',
+      description: 'Builds a clean bilingual Arabic + English document using bilingual_tech theme (Cairo/Dubai + Segoe UI), isolated LTR English blocks, Unicode BiDi isolates around inline terms, and visual QA.',
       argsSchema: {
         titleAr: z.string().describe('Arabic document title'),
         titleEn: z.string().describe('English document title'),

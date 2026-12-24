@@ -1,7 +1,7 @@
 {
   "name": "mcp-word-ar",
-  "version": "2.0.0",
-  "description": "Publication-grade Arabic & bilingual Microsoft Word (.docx) MCP server and deeply learned skill suite: true in-place OOXML DOM authoring, editorial page design themes, ECMA-376 BiDi surgery, Arabic linguistics repair, footnotes, lists, templates, and multi-backend visual page QA.",
+  "version": "2.1.0",
+  "description": "Publication-grade Arabic & bilingual Microsoft Word (.docx) MCP server and deeply learned skill suite: 6-stage pipeline (17 tools), 6 bespoke cover architectures, 7 themes + topic-adaptive palette overrides, built-in Python Visual Studio (Arabic-shaped charts/diagrams/banners), true in-place OOXML DOM authoring, ECMA-376 BiDi surgery, Arabic linguistics repair, footnotes, lists, templates, and multi-backend visual page QA.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -10,6 +10,7 @@
   },
   "files": [
     "dist",
+    "python",
     "Word.md",
     "AGENTS.md",
     ".agents",

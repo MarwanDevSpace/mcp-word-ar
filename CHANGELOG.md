@@ -3,6 +3,32 @@
 All notable changes to **`mcp-word-ar`** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-24
+
+### Bespoke Topic-Adaptive Visual Architecture & Python Visual Studio
+- **Built-in Python Visual Studio (`python/visual_studio.py` + Stage 3.6 `word_generate_visual` — now 17 tools)**:
+  - Generates high-DPI, Arabic-shaped (`arabic_reshaper` + `python-bidi`) PNG visuals directly into `assets/` with zero temp files: `bar_chart`, `line_chart`, `donut_chart`, `process_flow`, `architecture_diagram`, and geometric `cover_banner` (`islamic_geometric`, `tech_grid`, `executive_waves`, `academic_ribbon`, `minimal_architectural`).
+  - Supports direct one-call embedding into any `.docx` via `embedIntoDocx`.
+- **Anti-AI-Slop Bespoke Cover & Content Primitives**:
+  - **6 distinct cover architectures** (`academic_crest`, `editorial_hero`, `malzama_modern`, `tech_blueprint`, `executive_split`, `minimal_typographic`) with `badgeText`, `highlights`, and optional `coverImagePath` (Python `cover_banner` or Nano Banana editorial artwork).
+  - **7th theme (`malzama_modern`) & 9th archetype (`study_malzama`)** tailored for university lecture handouts.
+  - **Topic Domain Detector (`bespokeDesignDirector`)** in `word_plan_document` recommending domain-specific `paletteOverride`, `coverLayout`, `headingVariant` (`classic` | `accent_bar` | `banner`), Python visual recipes, and Nano Banana art direction even for brief user prompts.
+  - **3 new rich visual blocks**: `kpiGrid`, `twoColumnComparison`, `keyValueMeta`, plus specialized `exam_tip` (amber banner card), `definition` (top-accent term card), and ornate double-framed `verse` callouts.
+
+### 14 Visual & OOXML Bug Fixes (Proven via 5-Case `Bench/` Audit)
+- Added shared `findWorkingPython()` runtime probing actual imports to bypass the Windows Store `python3.exe` exit-9009 stub (enabling `word_com+pymupdf` in `word_audit_and_render`).
+- Raised trailing stub-page detection threshold to `< 3.5%` ink coverage.
+- Fixed Word COM crash on diagonal VML watermarks (`o:spt="136"`, `<v:formulas>`, universal `Arial`, `textpath on="t" fitshape="t"`).
+- Fixed RTL bleed into LTR English sections, lists, and tables: removed `<w:rtl/>` from `Normal`, emitted explicit `<w:bidi w:val="0"/>` & `<w:rtl w:val="0"/>`, added LTR numbering (`numId="5"` bullet, `numId="6"` decimal), tightened RTL list hanging indent (`540/320`).
+- Eliminated missing-font tofu boxes (`□□□□`) by replacing uninstalled `IBM Plex Sans Arabic` in `bilingual_tech` with installed-safe `Cairo` + `Dubai` + `Segoe UI` and removing italics from Arabic `Caption` styles.
+- Added `<w:keepNext/>` inside all `tblHeader` row paragraphs to prevent orphaned table headers.
+- Added automatic 6pt micro-spacers between adjacent table-backed blocks (`callout`, `table`, `kpiGrid`, `twoColumnComparison`, `keyValueMeta`, `signatureBlock`) and exact `contentWidthDxa` + `w:tblInd="0"`.
+- Added dedicated `TOCHeading` style (no `outlineLvl`) so Table of Contents never lists itself.
+- Tuned `royal_diwani` rhythm/margins so single-page official letters fit cleanly on 1 page.
+- Upgraded `signatureBlock` to aligned multi-row grid so multi-party signatures stay horizontally level.
+- Upgraded `word_add_footnote` with split-run-aware anchoring, warning on missed anchor, and non-caption prose fallback.
+- Fixed `word_repair_arabic_text` spacing around `\u2066`/`\u2069` BiDi isolates inside parentheses.
+
 ## [2.0.0] - 2026-12-23
 
 ### Re-architected as `mcp-word-ar` (Clean Generation Break)

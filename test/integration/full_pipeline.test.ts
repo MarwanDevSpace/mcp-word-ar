@@ -236,13 +236,180 @@ describe('Integration: Full 6-Stage Publication Pipeline & Non-Destructive In-Pl
     expect(auditData.diagnostics.bidiRightConflicts).toBe(0);
     expect(auditData.diagnostics.brokenRelationships).toBe(0);
 
-    // On Windows with Word COM + PyMuPDF, verify real non-placeholder PNGs were generated!
+    // On Windows with Word COM + PyMuPDF, verify real non-placeholder PNGs were generated via word_com+pymupdf!
     if (auditData.renderedSuccessfully) {
       expect(auditData.renderBackend).not.toBe('ooxml_only');
       expect(auditData.renderedPages.length).toBeGreaterThanOrEqual(2);
       const firstPngSize = fs.statSync(auditData.renderedPages[0].imagePath).size;
       expect(firstPngSize).toBeGreaterThan(5000); // Real rendered page, NOT a 67-byte 1x1 stub!
     }
+  });
+
+  it('generates Arabic-shaped Python Visual Studio graphics and builds v2.1.0 bespoke blocks (LTR isolated, TOCHeading, non-italic caption, keepNext header)', async () => {
+    const malzamaDocx = path.join(tmpDir, 'malzama_v21.docx');
+    const chartPng = path.join(tmpDir, 'assets', 'test_chart.png');
+    const bannerPng = path.join(tmpDir, 'assets', 'test_banner.png');
+
+    // Generate geometric cover banner + Arabic bar chart
+    const bannerRes = await callJson('word_generate_visual', {
+      outputImagePath: bannerPng,
+      visualType: 'cover_banner',
+      theme: 'malzama_modern',
+      motif: 'academic_ribbon',
+      widthPx: 1200,
+      heightPx: 400,
+    });
+    expect(bannerRes.isError).toBe(false);
+    expect(fs.statSync(bannerPng).size).toBeGreaterThan(5000);
+
+    const composeRes = await callJson('word_compose_document', {
+      filePath: malzamaDocx,
+      theme: 'malzama_modern',
+      coverPage: {
+        layout: 'malzama_modern',
+        badgeText: 'CS-402',
+        institution: 'كلية علوم الحاسوب والذكاء الاصطناعي',
+        title: 'ملزمة وكلاء الذكاء الاصطناعي المستقلين',
+        subtitle: 'دليل المحاضرة الثالثة — معمارية التخطيط والأدوات',
+        coverImagePath: bannerPng,
+        highlights: ['فهم حلقة الإدراك والتخطيط والتنفيذ', 'مقارنة الوكلاء التفاعليين والتداوليّين'],
+      },
+      includeToc: true,
+      headerFooter: {
+        headerText: 'مسودة فنية | DRAFT',
+        watermarkText: 'DRAFT مسودة',
+        pageNumberStyle: 'arabic_of_total',
+        differentFirstPage: true,
+      },
+      blocks: [
+        { type: 'heading', level: 1, text: 'أولاً: بطاقة المحاضرة والأهداف', styleVariant: 'banner' },
+        {
+          type: 'keyValueMeta',
+          columns: 4,
+          items: [
+            { label: 'المقرر', value: 'AI Agents' },
+            { label: 'الأسبوع', value: 'الأسبوع 3' },
+            { label: 'المدة', value: '90 دقيقة' },
+            { label: 'المستوى', value: 'المرحلة الرابعة' },
+          ],
+        },
+        {
+          type: 'kpiGrid',
+          items: [
+            { value: '94%', label: 'دقة التخطيط', sublabel: 'مقارنة بنمط ReAct' },
+            { value: '250 ms', label: 'زمن الاستجابة', sublabel: 'وسيط الاستدعاء' },
+            { value: '6 Stages', label: 'مراحل التنفيذ', sublabel: 'بنية قياسية' },
+          ],
+        },
+        {
+          type: 'callout',
+          variant: 'definition',
+          title: 'تعريف الوكيل الذكي',
+          text: 'كيان برمجي يدرك بيئته عبر المستشعرات ويؤثر فيها بالأدوات لتحقيق هدف محدد.',
+        },
+        {
+          type: 'callout',
+          variant: 'exam_tip',
+          text: 'تأكد من التمييز بين Reactive Agent وDeliberative Agent في السؤال المقالي.',
+        },
+        {
+          type: 'twoColumnComparison',
+          rightColumn: { title: 'الوكيل التفاعلي', items: ['استجابة فورية', 'بلا نموذج داخلي معقد'] },
+          leftColumn: { title: 'الوكيل التداولي', items: ['يخطط مسبقاً', 'يحتفظ بذاكرة وحالة'] },
+        },
+        { type: 'heading', level: 1, text: 'English Technical Notes', direction: 'ltr', styleVariant: 'accent_bar' },
+        {
+          type: 'list',
+          style: 'bullet',
+          direction: 'ltr',
+          items: ['Explicit LTR bullet alignment', 'Zero RTL punctuation bleed'],
+        },
+        {
+          type: 'table',
+          isRtl: false,
+          caption: 'Table 1: SLA Latency Targets',
+          columns: [
+            { header: 'Metric', widthPercent: 50 },
+            { header: 'Target', widthPercent: 50, alignment: 'center' },
+          ],
+          rows: [{ cells: ['P95 Latency', '< 250 ms'] }],
+        },
+        {
+          type: 'table',
+          isRtl: true,
+          caption: 'جدول (1): مقارنة الأداء العربي',
+          columns: [
+            { header: 'الأسلوب', widthPercent: 50 },
+            { header: 'الدقة', widthPercent: 50, alignment: 'center' },
+          ],
+          rows: [{ cells: ['التخطيط الهرمي', '94%'] }],
+        },
+        {
+          type: 'signatureBlock',
+          parties: [
+            { role: 'أستاذ المقرر', name: 'د. مروان', title: 'قسم الذكاء الاصطناعي', dateLabel: '2026/12/24' },
+            { role: 'رئيس القسم', name: 'أ.د. خالد', title: 'كلية علوم الحاسوب', dateLabel: '2026/12/24' },
+          ],
+        },
+      ],
+    });
+    expect(composeRes.isError).toBe(false);
+
+    // Generate Arabic-shaped bar chart and embed straight into the docx!
+    const chartRes = await callJson('word_generate_visual', {
+      outputImagePath: chartPng,
+      visualType: 'bar_chart',
+      theme: 'malzama_modern',
+      direction: 'rtl',
+      title: 'مقارنة دقة أنماط الوكلاء الأذكياء',
+      subtitle: 'نتائج التقييم الداخلي لعام 2026',
+      chartData: {
+        labels: ['تفاعلي', 'موجّه بالهدف', 'تداولي'],
+        series: [{ name: 'الدقة %', values: [68, 82, 94] }],
+        unit: '%',
+      },
+      embedIntoDocx: {
+        filePath: malzamaDocx,
+        widthPx: 470,
+        caption: 'شكل (1): مقارنة دقة أنماط الوكلاء',
+      },
+    });
+    expect(chartRes.isError).toBe(false);
+    expect(fs.statSync(chartPng).size).toBeGreaterThan(8000);
+
+    // Inspect raw XML invariants for all v2.1.0 fixes
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(fs.readFileSync(malzamaDocx));
+    const docXml = await zip.file('word/document.xml')!.async('text');
+    const stylesXml = await zip.file('word/styles.xml')!.async('text');
+    const numXml = await zip.file('word/numbering.xml')!.async('text');
+
+    expect(stylesXml).toContain('w:styleId="TOCHeading"');
+    expect(docXml).toContain('w:pStyle w:val="TOCHeading"');
+    expect(docXml).toContain('<w:bidi w:val="0"/>');
+    expect(docXml).toContain('<w:numId w:val="5"/>');
+    expect(numXml).toContain('w:numId="5"');
+    expect(numXml).toContain('w:numId="6"');
+    expect(docXml).toContain('<w:keepNext/>');
+    // Caption style must NOT have italic <w:i/>
+    const captionStyleMatch = /<w:style[^>]*w:styleId="Caption"[^>]*>[\s\S]*?<\/w:style>/.exec(stylesXml);
+    expect(captionStyleMatch?.[0]).not.toContain('<w:i/>');
+
+    // Run Stage 6 real render & verify word_com+pymupdf (NOT falling back to pdftoppm!) and watermark export succeeds
+    const audit = await callJson('word_audit_and_render', {
+      filePath: malzamaDocx,
+      dpi: 150,
+    });
+    expect(audit.isError).toBe(false);
+    const auditData = audit.envelope.data as {
+      renderBackend: string;
+      renderedSuccessfully: boolean;
+      diagnostics: { layoutIntegrityScore: number; bidiRightConflicts: number; brokenRelationships: number };
+    };
+    expect(auditData.diagnostics.bidiRightConflicts).toBe(0);
+    expect(auditData.diagnostics.brokenRelationships).toBe(0);
+    expect(auditData.renderedSuccessfully).toBe(true);
+    expect(auditData.renderBackend).toBe('word_com+pymupdf');
   });
 
   it('fills a DOCX template safely with Arabic repair and BiDi post-pass', async () => {

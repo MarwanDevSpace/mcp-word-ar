@@ -14,7 +14,7 @@ export function registerStage1Tools(server: McpServer): void {
     {
       title: 'Stage 1.1 — Plan Arabic/Bilingual Document Architecture & Design System',
       description:
-        '[STAGE 1: PLAN] Read-only architectural planner. Analyzes a natural-language Arabic or bilingual document brief and returns the matched document archetype (from 8 blueprints), a full editorial Page Design System (color palette, Arabic+Latin font pairing, H1–H6 typographic scale, margins, line-spacing rhythm), section blueprint, OOXML BiDi compliance rules, and exact Stage 2–6 tool workflow. WHEN TO USE: Call first before composing any new publication-grade Word document to lock in visual craft and register. WHEN NOT TO USE: Does not write files; proceed to `word_compose_document` or `word_create_document` to build the .docx.',
+        '[STAGE 1: PLAN] Read-only architectural planner. Analyzes a natural-language Arabic or bilingual document brief and returns the matched document archetype (from 9 blueprints including study_malzama), a full editorial Page Design System (7 themes + topic-specific paletteOverride), bespokeDesignDirector (coverLayout, headingVariant, Python visual recipes, and Nano Banana editorial art direction), section blueprint, OOXML BiDi compliance rules, and exact Stage 2–6 tool workflow. WHEN TO USE: Call first before composing any new publication-grade Word document to lock in unique, topic-tailored visual craft and eliminate repetitive generic layouts.',
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -27,6 +27,7 @@ export function registerStage1Tools(server: McpServer): void {
         archetypeId: z
           .enum([
             'academic_research',
+            'study_malzama',
             'official_letter',
             'executive_report',
             'legal_contract',

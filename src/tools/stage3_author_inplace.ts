@@ -6,8 +6,9 @@ import { createErrorEnvelope, createSuccessEnvelope, toMcpToolResult } from '../
 import { FileOperationError } from '../core/errors.js';
 import { Logger } from '../core/logger.js';
 import { resolveTheme } from '../design/themes.js';
+import { runPythonVisualStudio } from '../domain/visual_studio.js';
 import {
-  buildComposableBlockXml,
+  buildBlockSequenceXml,
   buildFooterXml,
   buildHeaderXml,
   buildImageParagraphXml,
@@ -16,13 +17,14 @@ import {
   type ComposableBlock,
 } from '../ooxml/builder.js';
 import { buildPageBordersXml, DocxPackage } from '../ooxml/package.js';
-import { escapeXml } from '../ooxml/xml_utils.js';
+import { extractParagraphPlainText } from '../ooxml/xml_utils.js';
 import { resolveWorkspacePath, toFileUri } from '../security/workspace.js';
 import {
   composableBlockSchema,
   envelopeOutputSchema,
   pageBorderStyleSchema,
   pageNumberStyleSchema,
+  paletteOverrideSchema,
   tableColumnSchema,
   tableRowSchema,
   themeIdSchema,
@@ -45,6 +47,7 @@ export function registerStage3Tools(server: McpServer): void {
       inputSchema: {
         filePath: z.string().min(1).describe('Path to existing .docx file to append to in-place.'),
         theme: themeIdSchema.optional().default('editorial_classic'),
+        paletteOverride: paletteOverrideSchema.optional(),
         blocks: z.array(composableBlockSchema).min(1).describe('Ordered blocks to append before trailing sectPr.'),
       },
       outputSchema: envelopeOutputSchema(
@@ -58,16 +61,16 @@ export function registerStage3Tools(server: McpServer): void {
     async (args) => {
       try {
         const resolved = resolveWorkspacePath(args.filePath);
-        const theme = resolveTheme(args.theme);
+        const theme = resolveTheme(args.theme, args.paletteOverride);
         Logger.info(`Stage 3.1 word_append_content: ${resolved} (+${args.blocks.length} blocks)`);
 
         const pkg = await DocxPackage.open(resolved);
         const hasLists = args.blocks.some((b) => b.type === 'list');
         if (hasLists) {
-          await pkg.ensureNumberingPart(theme.fonts.arabicBody);
+          await pkg.ensureNumberingPart(theme.fonts.arabicBody, theme.fonts.latinBody);
         }
 
-        const fragments = args.blocks.map((b) => buildComposableBlockXml(b as ComposableBlock, theme));
+        const fragments = buildBlockSequenceXml(args.blocks as ComposableBlock[], theme);
         await pkg.appendBodyFragments(fragments);
         await pkg.save(resolved);
 
@@ -416,30 +419,74 @@ export function registerStage3Tools(server: McpServer): void {
           direction: args.direction,
         });
 
-        const rtlTag = args.direction === 'rtl' ? '<w:rtl/>' : '';
+        const rtlTag = args.direction === 'rtl' ? '<w:rtl/>' : '<w:rtl w:val="0"/>';
         const fnRefRun = `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/>${rtlTag}</w:rPr><w:footnoteReference w:id="${fnId}"/></w:r>`;
 
         let docXml = await pkg.readTextPart('word/document.xml');
-        let anchoredTo = 'last_paragraph';
+        let anchoredTo = 'last_prose_paragraph';
+        const warnings: string[] = [];
 
+        // Split-run-aware paragraph search so anchorText works even when formatted across multiple <w:r> runs
         if (args.anchorText) {
-          const escapedAnchor = escapeXml(args.anchorText);
-          const idx = docXml.indexOf(escapedAnchor);
-          if (idx !== -1) {
-            const closeRunIdx = docXml.indexOf('</w:r>', idx);
-            if (closeRunIdx !== -1) {
-              docXml = docXml.slice(0, closeRunIdx + 6) + fnRefRun + docXml.slice(closeRunIdx + 6);
-              anchoredTo = `after "${args.anchorText}"`;
+          const pRegex = /<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g;
+          let matched = false;
+          let m: RegExpExecArray | null;
+          while ((m = pRegex.exec(docXml)) !== null) {
+            const pXml = m[0];
+            const plain = extractParagraphPlainText(pXml);
+            if (!plain.includes(args.anchorText)) continue;
+
+            // Find the exact run containing the end of anchorText if possible
+            const anchorEndOffset = plain.indexOf(args.anchorText) + args.anchorText.length;
+            let cursor = 0;
+            let insertedInParagraph: string | null = null;
+            const rRegex = /<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/g;
+            let rm: RegExpExecArray | null;
+            while ((rm = rRegex.exec(pXml)) !== null) {
+              const rText = extractParagraphPlainText(`<w:p>${rm[0]}</w:p>`);
+              cursor += rText.length;
+              if (cursor >= anchorEndOffset) {
+                const insertPos = rm.index + rm[0].length;
+                insertedInParagraph = pXml.slice(0, insertPos) + fnRefRun + pXml.slice(insertPos);
+                break;
+              }
             }
+            if (!insertedInParagraph) {
+              const closeP = pXml.lastIndexOf('</w:p>');
+              insertedInParagraph = pXml.slice(0, closeP) + fnRefRun + pXml.slice(closeP);
+            }
+            docXml = docXml.slice(0, m.index) + insertedInParagraph + docXml.slice(m.index + pXml.length);
+            anchoredTo = `after "${args.anchorText}"`;
+            matched = true;
+            break;
+          }
+          if (!matched) {
+            warnings.push(
+              `Anchor text "${args.anchorText}" was not found; attached footnote #${fnId} to the last non-caption body paragraph instead.`
+            );
           }
         }
 
-        if (anchoredTo === 'last_paragraph') {
-          const lastPClose = docXml.lastIndexOf('</w:p>');
-          if (lastPClose === -1) {
-            throw new FileOperationError('Document has no paragraph to attach footnote to.');
+        if (anchoredTo === 'last_prose_paragraph') {
+          // Never attach fallback footnote to a Caption, image drawing, or page-break paragraph!
+          const pRegex = /<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g;
+          let fallbackStart = -1;
+          let fallbackXml = '';
+          let m: RegExpExecArray | null;
+          while ((m = pRegex.exec(docXml)) !== null) {
+            const pXml = m[0];
+            if (/w:pStyle\s+w:val="Caption"/i.test(pXml)) continue;
+            if (pXml.includes('<w:drawing') || pXml.includes('<w:br w:type="page"')) continue;
+            if (extractParagraphPlainText(pXml).trim().length === 0) continue;
+            fallbackStart = m.index;
+            fallbackXml = pXml;
           }
-          docXml = docXml.slice(0, lastPClose) + fnRefRun + docXml.slice(lastPClose);
+          if (fallbackStart === -1) {
+            throw new FileOperationError('Document has no prose paragraph to attach footnote to.');
+          }
+          const closeP = fallbackXml.lastIndexOf('</w:p>');
+          const updated = fallbackXml.slice(0, closeP) + fnRefRun + fallbackXml.slice(closeP);
+          docXml = docXml.slice(0, fallbackStart) + updated + docXml.slice(fallbackStart + fallbackXml.length);
         }
 
         pkg.writeTextPart('word/document.xml', docXml);
@@ -453,11 +500,175 @@ export function registerStage3Tools(server: McpServer): void {
               footnoteId: fnId,
               anchoredTo,
             },
-            { artifacts: [{ label: 'Updated DOCX', uri: toFileUri(resolved) }] }
+            { warnings, artifacts: [{ label: 'Updated DOCX', uri: toFileUri(resolved) }] }
           )
         );
       } catch (err) {
         return toMcpToolResult(createErrorEnvelope(err, 'word_add_footnote failed'));
+      }
+    }
+  );
+
+  // 11. word_generate_visual (Stage 3.6 — Built-in Python Visual Studio!)
+  server.registerTool(
+    'word_generate_visual',
+    {
+      title: 'Stage 3.6 — Generate High-DPI Arabic Chart, Diagram, or Cover Banner (Python Visual Studio)',
+      description:
+        '[STAGE 3: VISUAL STUDIO] Generates publication-grade, properly shaped RTL Arabic (via arabic_reshaper + python-bidi) high-DPI PNG visuals directly into `assets/` using the bundled Python graphics studio (`matplotlib` + `Pillow` + `numpy`). Supports 6 visual types matched to the document\'s exact theme hex palette: `bar_chart`, `line_chart`, `donut_chart`, `process_flow`, `architecture_diagram`, and bespoke geometric `cover_banner` (`islamic_geometric` | `tech_grid` | `executive_waves` | `academic_ribbon` | `minimal_architectural`). Optionally embeds the generated graphic straight into an existing `.docx` via `embedIntoDocx`. Zero temp files left in workspace.',
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      inputSchema: {
+        outputImagePath: z.string().min(1).describe('Output PNG path inside workspace (recommended: assets/<name>.png).'),
+        visualType: z
+          .enum(['bar_chart', 'line_chart', 'donut_chart', 'process_flow', 'architecture_diagram', 'cover_banner'])
+          .describe('Graphic type to generate.'),
+        theme: themeIdSchema.optional().default('editorial_classic'),
+        paletteOverride: paletteOverrideSchema.optional(),
+        direction: z.enum(['rtl', 'ltr']).optional().default('rtl'),
+        title: z.string().optional(),
+        subtitle: z.string().optional(),
+        source: z.string().optional(),
+        widthPx: z.number().int().positive().max(3200).optional(),
+        heightPx: z.number().int().positive().max(2400).optional(),
+        dpi: z.number().int().min(100).max(400).optional().default(220),
+        motif: z
+          .enum(['islamic_geometric', 'tech_grid', 'executive_waves', 'academic_ribbon', 'minimal_architectural'])
+          .optional()
+          .describe('Artistic geometric motif (for visualType="cover_banner").'),
+        chartData: z
+          .object({
+            labels: z.array(z.string()).min(1),
+            series: z
+              .array(
+                z.object({
+                  name: z.string(),
+                  values: z.array(z.number()),
+                  colorHex: z.string().optional(),
+                })
+              )
+              .min(1),
+            orientation: z.enum(['vertical', 'horizontal']).optional().default('vertical'),
+            unit: z.string().optional(),
+            centerLabel: z.string().optional(),
+          })
+          .optional()
+          .describe('Data payload for bar_chart, line_chart, or donut_chart.'),
+        steps: z
+          .array(
+            z.object({
+              title: z.string().min(1),
+              description: z.string().optional(),
+              badge: z.string().optional(),
+              accentHex: z.string().optional(),
+            })
+          )
+          .min(2)
+          .max(6)
+          .optional()
+          .describe('Ordered step cards for visualType="process_flow".'),
+        layers: z
+          .array(
+            z.object({
+              name: z.string().min(1),
+              components: z.array(z.string()).min(1),
+              accentHex: z.string().optional(),
+            })
+          )
+          .min(2)
+          .max(6)
+          .optional()
+          .describe('Stacked architectural tiers for visualType="architecture_diagram".'),
+        embedIntoDocx: z
+          .object({
+            filePath: z.string().min(1),
+            widthPx: z.number().positive().max(700).optional().default(500),
+            align: z.enum(['center', 'right', 'left']).optional().default('center'),
+            caption: z.string().optional(),
+          })
+          .optional()
+          .describe('Optional target .docx to embed the generated PNG directly into with keepNext caption.'),
+      },
+      outputSchema: envelopeOutputSchema(
+        z.object({
+          outputPath: z.string(),
+          visualType: z.string(),
+          widthPx: z.number(),
+          heightPx: z.number(),
+          fontUsed: z.string(),
+          embeddedIntoDocx: z.string().optional(),
+        })
+      ),
+    },
+    async (args) => {
+      try {
+        const resolvedImg = resolveWorkspacePath(args.outputImagePath);
+        const theme = resolveTheme(args.theme, args.paletteOverride);
+        Logger.info(`Stage 3.6 word_generate_visual: ${args.visualType} -> ${resolvedImg}`);
+
+        const result = runPythonVisualStudio({
+          visualType: args.visualType,
+          outputImagePath: resolvedImg,
+          theme,
+          direction: args.direction,
+          title: args.title,
+          subtitle: args.subtitle,
+          source: args.source,
+          widthPx: args.widthPx,
+          heightPx: args.heightPx,
+          dpi: args.dpi,
+          motif: args.motif,
+          chartData: args.chartData,
+          steps: args.steps,
+          layers: args.layers,
+        });
+
+        let embeddedIntoDocx: string | undefined;
+        const artifacts = [{ label: `Generated ${args.visualType}`, uri: toFileUri(result.outputPath), mimeType: 'image/png' }];
+
+        if (args.embedIntoDocx) {
+          const resolvedDoc = resolveWorkspacePath(args.embedIntoDocx.filePath);
+          const imgBuf = fs.readFileSync(result.outputPath);
+          const targetW = args.embedIntoDocx.widthPx ?? 500;
+          const targetH = Math.max(40, Math.round((targetW * result.heightPx) / Math.max(1, result.widthPx)));
+          const pkg = await DocxPackage.open(resolvedDoc);
+          const media = await pkg.addMediaImage(imgBuf, 'png');
+          const xml = buildImageParagraphXml({
+            rId: media.rId,
+            docPrId: media.docPrId,
+            widthPx: targetW,
+            heightPx: targetH,
+            align: args.embedIntoDocx.align ?? 'center',
+            altText: args.title || args.visualType,
+            caption: args.embedIntoDocx.caption,
+            theme,
+          });
+          await pkg.appendBodyFragments([xml]);
+          await pkg.save(resolvedDoc);
+          embeddedIntoDocx = resolvedDoc;
+          artifacts.push({ label: 'Updated DOCX', uri: toFileUri(resolvedDoc), mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+        }
+
+        return toMcpToolResult(
+          createSuccessEnvelope(
+            `Generated ${args.visualType} (${result.widthPx}×${result.heightPx}px) at '${args.outputImagePath}'${embeddedIntoDocx ? ` and embedded into '${args.embedIntoDocx?.filePath}'` : ''}.`,
+            {
+              outputPath: result.outputPath,
+              visualType: result.visualType,
+              widthPx: result.widthPx,
+              heightPx: result.heightPx,
+              fontUsed: result.fontUsed,
+              embeddedIntoDocx,
+            },
+            { artifacts }
+          )
+        );
+      } catch (err) {
+        return toMcpToolResult(createErrorEnvelope(err, 'word_generate_visual failed'));
       }
     }
   );

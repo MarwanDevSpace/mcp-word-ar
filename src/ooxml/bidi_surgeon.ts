@@ -90,27 +90,36 @@ export class BidiOpenXmlSurgeon {
       const isEnglish = dir === 'ltr';
       const isCenteredExplicit = /<w:jc\s+w:val="center"\s*\/>/.test(pXml);
       const isCaption = /w:pStyle\s+w:val="Caption"/i.test(pXml);
+      const isTocHeading = /w:pStyle\s+w:val="TOCHeading"/i.test(pXml);
+      const hasExplicitLtrBidi = /<w:bidi\s+w:val="(?:0|false)"\s*\/>/i.test(pXml);
+
+      if (isTocHeading) {
+        return pXml;
+      }
 
       const isHeading =
         /w:pStyle\s+w:val="Heading[1-6]"/i.test(pXml) ||
         /<w:outlineLvl\s+w:val="[0-5]"\s*\/>/.test(pXml) ||
-        ARABIC_HEADING_PREFIX_RE.test(plainText);
+        (!hasExplicitLtrBidi && ARABIC_HEADING_PREFIX_RE.test(plainText));
 
       const isVerse = isQuranOrHadithText(plainText);
 
       let updated = pXml;
 
-      if (isEnglish && isolateEnglish) {
+      if ((isEnglish || hasExplicitLtrBidi) && isolateEnglish) {
         const jcUpdate = isCenteredExplicit ? '<w:jc w:val="center"/>' : '<w:jc w:val="left"/>';
         updated = applyPPrToParagraph(updated, {
-          'w:bidi': null,
+          'w:bidi': '<w:bidi w:val="0"/>',
           'w:jc': jcUpdate,
           'w:widowControl': '<w:widowControl/>',
         });
         updated = updated.replace(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/g, (rXml) => {
           const runText = extractParagraphPlainText(`<w:p>${rXml}</w:p>`);
           if (!containsArabic(runText)) {
-            return applyRPrToRun(rXml, { 'w:rtl': null });
+            return applyRPrToRun(rXml, {
+              'w:rtl': '<w:rtl w:val="0"/>',
+              'w:lang': '<w:lang w:val="en-US"/>',
+            });
           }
           return rXml;
         });
@@ -176,7 +185,10 @@ export class BidiOpenXmlSurgeon {
     if (fixTablesRtl) {
       docXml = docXml.replace(/<w:tbl(?:\s[^>]*)?>[\s\S]*?<\/w:tbl>/g, (tblXml) => {
         const tblPlain = extractParagraphPlainText(tblXml);
-        if (!containsArabic(tblPlain)) return tblXml;
+        // Also handle explicit LTR tables: ensure bidiVisual is absent and cells stay LTR
+        if (!containsArabic(tblPlain)) {
+          return tblXml.replace(/<w:bidiVisual\s*\/>/g, '');
+        }
 
         let nextTbl = tblXml;
         let touched = false;

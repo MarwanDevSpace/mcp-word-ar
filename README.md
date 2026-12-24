@@ -5,36 +5,37 @@
 # `mcp-word-ar` — خادم وميثاق هندسة مستندات وورد العربية الاحترافية
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.0.0-1B365D.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-2.1.0-1B365D.svg)](package.json)
 [![Node Version](https://img.shields.io/badge/node-%3E%3D18.18.0-brightgreen.svg)](https://nodejs.org/)
 [![MCP SDK](https://img.shields.io/badge/MCP%20SDK-1.32.x-6B21A8.svg)](https://modelcontextprotocol.io)
 [![Author](https://img.shields.io/badge/Author-MarwanDevSpace-orange.svg)](https://github.com/MarwanDevSpace)
 
-**الجيل الجديد من خوادم MCP لإنشاء وتحرير وتصميم وتدقيق مستندات Microsoft Word (`.docx`) بالعربية والإنجليزية وثنائية اللغة — بمسار تسلسلي محكم من ٦ مراحل و١٦ أداة، وميثاق تشغيل مركزي [`Word.md`](Word.md)، و٤ مهارات متعمقة.**
+**الجيل الجديد من خوادم MCP لإنشاء وتحرير وتصميم وتدقيق مستندات Microsoft Word (`.docx`) بالعربية والإنجليزية وثنائية اللغة — بمسار تسلسلي محكم من ٦ مراحل و١٧ أداة (تشمل استوديو Python للرسوم البيانية والمخططات)، و٦ معماريات أغلفة فريدة، وميثاق تشغيل مركزي [`Word.md`](Word.md)، و٤ مهارات متعمقة.**
 
 </div>
 
 ---
 
-## لماذا `mcp-word-ar` (`v2.0.0`)؟
+## لماذا `mcp-word-ar` (`v2.1.0`)؟
 
 بُني **`mcp-word-ar`** من الصفر كنسخة مطوّرة جذرياً ومستقلة تماماً عن الجيل السابق لتجاوز كل قيود التحرير السطحي والوصول إلى مستوى **دور النشر والمؤسسات الرسمية**:
 
 - **تعديل موضعي حقيقي بلا فقدان بيانات (True In-Place OOXML DOM)**: فتح وتعديل أي ملف `.docx` موجود على القرص مع الحفاظ التام على محتواه وأنماطه ووسائطه وحواشيه وعلاقاته.
-- **نظام تصميم صفحات طباعي متكامل (6 Editorial Themes · 8 Archetypes)**: أغلفة احترافية (`differentFirstPage`)، فهارس (`TOC`)، قوائم عربية حقيقية (`arabicIndic` / `arabicAbjad` / `bullet`)، جداول RTL متكررة الرأس (`w:tblHeader` + `w:cantSplit`)، صناديق آيات وأحاديث وخلاصات تنفيذية (`callout`)، حواشٍ سفلية حقيقية بفاصل يميني (`word/footnotes.xml`)، علامات مائية، وإطارات رسمية.
+- **تصميم مخصّص لكل موضوع بلا قوالب مكررة (6 Cover Layouts · 7 Themes · 9 Archetypes)**: 6 معماريات أغلفة (`academic_crest`, `editorial_hero`, `malzama_modern`, `tech_blueprint`, `executive_split`, `minimal_typographic`)، ثيم `malzama_modern` للملازم الجامعية، `paletteOverride` لكل مجال، كتل `kpiGrid` و`twoColumnComparison` و`keyValueMeta`، وبطاقات `exam_tip`/`definition`/`verse`.
+- **استوديو Python المدمج (`word_generate_visual` — Stage 3.6)**: توليد رسوم بيانية ومخططات عالية الدقة (`bar_chart`, `line_chart`, `donut_chart`, `process_flow`, `architecture_diagram`, `cover_banner`) بعربية مشكّلة سليمة (`arabic_reshaper` + `python-bidi`) مباشرة إلى `assets/` مع خيار التضمين الفوري.
 - **امتثال صارم لمعيار ECMA-376 وBiDi**: حفظ ترتيب أبناء `<w:pPr>` و`<w:rPr>` وسمات Word (`paraId`/`rsidR`)، فرض خصائص الخط المعقّد (`w:cs`/`w:szCs`/`w:bCs`/`w:lang w:bidi="ar-SA"`)، وحل انحراف العناوين العربية والمختلطة بوضع `ecma_start`.
 - **تصيير بصري حقيقي وكشف عيوب فعلي (`Stage 6 Gate`)**: تصدير عبر **Microsoft Word COM** (Windows) أو **LibreOffice** → PDF → **PyMuPDF / pypdfium2 / pdftoppm** إلى `Pages/page_XX.png` مع تحليل حقيقي لعيوب OOXML وكشف الصفحات الأخيرة شبه الفارغة.
 - **ميثاق تشغيل موحّد للبيئات المكتبية ([`Word.md`](Word.md))**: جاهز للوضع المباشر في **Antigravity · Claude Desktop · Cursor · Windsurf · Codex · Cline · VS Code**، ومتاح أيضاً عبر المورد الحي `word://master/Word.md` وعبر الأمر `npx -y mcp-word-ar --print-charter > Word.md`.
 
 ---
 
-## التسلسل المعماري للمراحل الست (16 Tools)
+## التسلسل المعماري للمراحل الست (17 Tools)
 
 | المرحلة | الأدوات (`snake_case`) | الغرض الأساسي |
 | :--- | :--- | :--- |
-| **Stage 1: الاستكشاف والتخطيط** | `word_plan_document` · `word_inspect_document` · `word_extract_markdown` | تخطيط التصميم والثيم، فحص OOXML/BiDi والخطوط، واستخراج Markdown مع الجداول والحواشي |
-| **Stage 2: التأسيس والتأليف** | `word_create_document` · `word_compose_document` ★ | إنشاء أساس `.docx` أو تأليف مستند كامل في ضربة واحدة (غلاف + فهرس + كتل + حواشٍ + BiDi) |
-| **Stage 3: الإثراء الموضعي** | `word_append_content` · `word_add_table` · `word_add_image` · `word_configure_chrome` · `word_add_footnote` | إضافات غير هدّامة لأي `.docx` موجود: فقرات/قوائم/صناديق، جداول، صور `assets/` مع تسميات، هيدر/فوتر/علامة مائية، حواشٍ سفلية |
+| **Stage 1: الاستكشاف والتخطيط** | `word_plan_document` · `word_inspect_document` · `word_extract_markdown` | تخطيط الهوية (`bespokeDesignDirector`) والثيم، فحص OOXML/BiDi والخطوط، واستخراج Markdown مع الجداول والحواشي |
+| **Stage 2: التأسيس والتأليف** | `word_create_document` · `word_compose_document` ★ | إنشاء أساس `.docx` أو تأليف مستند كامل بـ 6 أغلفة فريدة وكتل `kpiGrid`/`twoColumnComparison`/`keyValueMeta` + حواشٍ + BiDi |
+| **Stage 3: الإثراء والاستوديو البصري** | `word_append_content` · `word_add_table` · `word_add_image` · `word_configure_chrome` · `word_add_footnote` · `word_generate_visual` ★ | إضافات غير هدّامة لأي `.docx` موجود + استوديو Python لتوليد رسوم ومخططات عربية `220–300 DPI` داخل `assets/` |
 | **Stage 4: اللغة والقوالب** | `word_repair_arabic_text` · `word_find_replace` · `word_fill_template` | ترقيم عربي أصيل وعزل BiDi وحماية الألف المقصورة، استبدال عابر لتقسيم Runs، وتعبئة قوالب JSON بأمان |
 | **Stage 5: جراحة OpenXML** | `word_enforce_bidi` · `word_xml_surgery` | جراحة ECMA-376 BiDi شاملة، وفحص/تعديل أجزاء XML الداخلية مع تحقق Well-Formedness ومعاينة `dryRun` |
 | **Stage 6: بوابة الجودة البصرية** | `word_audit_and_render` | تصيير PDF/PNG حقيقي في `Pages/` + تدقيق OOXML وبصري فعلي وتقدير جودة `0–100` |

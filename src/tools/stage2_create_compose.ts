@@ -1,16 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createErrorEnvelope, createSuccessEnvelope, toMcpToolResult } from '../core/envelope.js';
 import { Logger } from '../core/logger.js';
 import { resolveTheme } from '../design/themes.js';
+import { cmToDxa, PAGE_SIZES_DXA } from '../design/typography.js';
 import { BidiOpenXmlSurgeon } from '../ooxml/bidi_surgeon.js';
 import {
-  buildComposableBlockXml,
+  buildBlockSequenceXml,
   buildCoverPageXml,
   buildFooterXml,
   buildHeaderXml,
   buildTocXml,
+  readImageDimensions,
   type ComposableBlock,
+  type EmbeddedCoverImage,
 } from '../ooxml/builder.js';
 import { buildPageBordersXml, DocxPackage } from '../ooxml/package.js';
 import { resolveWorkspacePath, toFileUri } from '../security/workspace.js';
@@ -21,8 +26,21 @@ import {
   pageBorderStyleSchema,
   pageNumberStyleSchema,
   pageSizeSchema,
+  paletteOverrideSchema,
   themeIdSchema,
 } from './schemas.js';
+
+function computeContentWidthDxa(
+  pageSize: keyof typeof PAGE_SIZES_DXA,
+  orientation: 'portrait' | 'landscape',
+  marginLeftCm: number,
+  marginRightCm: number,
+  gutterCm: number = 0
+): number {
+  const dims = PAGE_SIZES_DXA[pageSize] ?? PAGE_SIZES_DXA.A4;
+  const pageW = orientation === 'landscape' ? dims.height : dims.width;
+  return Math.max(4000, pageW - cmToDxa(marginLeftCm) - cmToDxa(marginRightCm) - cmToDxa(gutterCm));
+}
 
 export function registerStage2Tools(server: McpServer): void {
   // 4. word_create_document
@@ -146,6 +164,7 @@ export function registerStage2Tools(server: McpServer): void {
       inputSchema: {
         filePath: z.string().min(1).describe('Output .docx path inside workspace.'),
         theme: themeIdSchema.optional().default('editorial_classic'),
+        paletteOverride: paletteOverrideSchema.optional(),
         pageSize: pageSizeSchema.optional(),
         orientation: z.enum(['portrait', 'landscape']).optional().default('portrait'),
         marginTopCm: z.number().positive().max(10).optional(),
@@ -203,10 +222,13 @@ export function registerStage2Tools(server: McpServer): void {
     async (args) => {
       try {
         const resolved = resolveWorkspacePath(args.filePath);
-        const theme = resolveTheme(args.theme);
+        const theme = resolveTheme(args.theme, args.paletteOverride);
         const pageSize = args.pageSize ?? theme.page.defaultSize;
         const arabicFont = args.defaultFont ?? theme.fonts.arabicBody;
         const latinFont = args.defaultLatinFont ?? theme.fonts.latinBody;
+        const marginLeftCm = args.marginLeftCm ?? theme.page.marginLeftCm;
+        const marginRightCm = args.marginRightCm ?? theme.page.marginRightCm;
+        const contentWidthDxa = computeContentWidthDxa(pageSize, args.orientation, marginLeftCm, marginRightCm, args.gutterCm);
 
         Logger.info(`Stage 2.2 word_compose_document: ${resolved} (${args.blocks.length} blocks, theme=${theme.id})`);
 
@@ -219,8 +241,8 @@ export function registerStage2Tools(server: McpServer): void {
           orientation: args.orientation,
           marginTopCm: args.marginTopCm,
           marginBottomCm: args.marginBottomCm,
-          marginLeftCm: args.marginLeftCm,
-          marginRightCm: args.marginRightCm,
+          marginLeftCm,
+          marginRightCm,
           gutterCm: args.gutterCm,
           defaultFont: arabicFont,
           defaultLatinFont: latinFont,
@@ -243,16 +265,41 @@ export function registerStage2Tools(server: McpServer): void {
           }
         }
 
+        // Optional bespoke cover artwork embedding (Python cover_banner or Nano Banana PNG/JPG)
+        let coverImage: EmbeddedCoverImage | undefined;
+        const warnings: string[] = [];
+        if (args.coverPage?.coverImagePath) {
+          const resolvedCoverImg = resolveWorkspacePath(args.coverPage.coverImagePath);
+          if (fs.existsSync(resolvedCoverImg)) {
+            const imgBuf = fs.readFileSync(resolvedCoverImg);
+            const ext = path.extname(resolvedCoverImg).toLowerCase().replace(/^\./, '') || 'png';
+            const intrinsic = readImageDimensions(imgBuf);
+            const targetW = args.coverPage.coverImageWidthPx ?? 560;
+            const targetH =
+              intrinsic && intrinsic.width > 0
+                ? Math.max(40, Math.round((targetW * intrinsic.height) / intrinsic.width))
+                : 200;
+            const media = await pkg.addMediaImage(imgBuf, ext);
+            coverImage = {
+              rId: media.rId,
+              docPrId: media.docPrId,
+              widthPx: targetW,
+              heightPx: targetH,
+              altText: args.coverPage.title,
+            };
+          } else {
+            warnings.push(`Cover image not found: '${args.coverPage.coverImagePath}'. Rendered cover without artwork.`);
+          }
+        }
+
         const fragments: string[] = [];
         if (args.coverPage) {
-          fragments.push(buildCoverPageXml(args.coverPage, theme));
+          fragments.push(buildCoverPageXml(args.coverPage, theme, coverImage, contentWidthDxa));
         }
         if (args.includeToc) {
           fragments.push(buildTocXml(args.tocTitle, theme, args.rtlSection));
         }
-        for (const block of args.blocks) {
-          fragments.push(buildComposableBlockXml(block as ComposableBlock, theme));
-        }
+        fragments.push(...buildBlockSequenceXml(args.blocks as ComposableBlock[], theme, contentWidthDxa));
         await pkg.appendBodyFragments(fragments);
 
         // Configure running chrome if provided or if coverPage sets differentFirstPage
@@ -328,6 +375,7 @@ export function registerStage2Tools(server: McpServer): void {
               bidiEnforced,
             },
             {
+              warnings,
               artifacts: [{ label: 'Composed DOCX', uri: toFileUri(resolved) }],
               nextActions: [
                 `Optional: embed images from assets/ via 'word_add_image' or insert footnotes via 'word_add_footnote'.`,

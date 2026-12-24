@@ -70,7 +70,7 @@ export function registerAllWordResources(server: McpServer): void {
     'word://master/Word.md',
     {
       title: 'Word.md — Master Operating Charter & Tool Routing Link',
-      description: 'Authoritative bilingual operating charter (Word.md) unifying all 16 mcp-word-ar tools, page design standards, Arabic/multilingual prose discipline, and visual QA workflow.',
+      description: 'Authoritative bilingual operating charter (Word.md) unifying all 17 mcp-word-ar v2.1.0 tools, anti-AI-slop bespoke design architecture, Python Visual Studio, Nano Banana art direction, Arabic/multilingual prose discipline, and visual QA workflow.',
       mimeType: 'text/markdown',
     },
     async (uri) => {
@@ -121,8 +121,8 @@ export function registerAllWordResources(server: McpServer): void {
     'design-themes-and-palettes',
     'word://design/themes-and-palettes',
     {
-      title: 'Publication-Grade Arabic Page Design System (Themes, Fonts & Geometry)',
-      description: 'All 6 editorial page design themes, curated palettes, Arabic-Latin font pairings, typographic scales, and exact ECMA-376 page dimensions.',
+      title: 'Publication-Grade Arabic Page Design System (7 Themes, Fonts & Geometry)',
+      description: 'All 7 editorial page design themes (including malzama_modern), curated palettes, installed-safe Arabic-Latin font pairings, typographic scales, and exact ECMA-376 page dimensions.',
       mimeType: 'application/json',
     },
     async (uri) => ({
@@ -149,8 +149,8 @@ export function registerAllWordResources(server: McpServer): void {
     'design-archetypes',
     'word://design/archetypes',
     {
-      title: 'Arabic & Bilingual Document Archetypes (8 Blueprints)',
-      description: 'Structural blueprints, writing registers, margin conventions, and section hierarchies for 8 Arabic & bilingual document genres.',
+      title: 'Arabic & Bilingual Document Archetypes (9 Blueprints)',
+      description: 'Structural blueprints, writing registers, cover layout variants, margin conventions, and section hierarchies for 9 Arabic & bilingual document genres (including study_malzama).',
       mimeType: 'application/json',
     },
     async (uri) => ({

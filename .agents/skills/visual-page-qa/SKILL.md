@@ -16,6 +16,7 @@ Executes the mandatory Stage 6 verification gate (`word_audit_and_render`), eval
    - If `status === "partial"` (`renderBackend: "ooxml_only"`), report transparently to the user that no Word/LibreOffice renderer was installed and do NOT invent visual confirmation.
 3. **Visually Inspect Every `Pages/page_XX.png`**:
    - Open rendered page PNGs with your image-reading capability when available.
+   - Check specifically for: missing-font tofu boxes (`□□□□`), reversed LTR English lists/tables/bullets, orphaned `tblHeader` rows at page bottom, fused adjacent callouts, TOC self-inclusion, misaligned multi-party signatures, repetitive generic covers, and lonely trailing signature/stub pages (`ink < 3.5%`).
    - Verify the 6 visual criteria in [`references/visual-qa-rubric.md`](references/visual-qa-rubric.md).
 4. **Remediate & Re-Verify**:
    - BiDi/heading/verse issues → run `word_enforce_bidi` → re-run `word_audit_and_render`.

@@ -70,15 +70,16 @@ describe('Unit: Arabic & Bilingual Linguistics Engine', () => {
     expect(res.repairedText).toContain('؛');
   });
 
-  it('protects Alef Maqsura words during safe normalizeYeh and supports BiDi isolates', () => {
-    const res = ArabicTextRepairEngine.repair('ذهبت إلى المستشفى على معيار ECMA-376 في منتدى التقنية', {
+  it('protects Alef Maqsura words during safe normalizeYeh and supports clean BiDi isolates inside parentheses', () => {
+    const res = ArabicTextRepairEngine.repair('ذهبت إلى المستشفى على معيار ( ECMA-376 ) في منتدى التقنية', {
       normalizeYeh: true,
       injectBidiIsolates: true,
     });
     expect(res.repairedText).toContain('إلى');
     expect(res.repairedText).toContain('على');
     expect(res.repairedText).toContain('المستشفى');
-    expect(res.repairedText).toContain('\u2066ECMA-376\u2069');
+    expect(res.repairedText).toContain('(\u2066ECMA-376\u2069)');
+    expect(res.repairedText).not.toContain('( \u2066');
   });
 
   it('converts digits to Eastern Arabic and strips Kashida cleanly', () => {
@@ -99,13 +100,26 @@ describe('Unit: Security Guards & Design System', () => {
     expect(() => assertSafeRegex('(a+)+$')).toThrow(/unsafe regex/i);
   });
 
-  it('plans archetypes and exposes all 6 publication themes', () => {
-    expect(listThemes().length).toBe(6);
+  it('plans archetypes (9 blueprints) with bespokeDesignDirector and exposes all 7 publication themes', () => {
+    expect(listThemes().length).toBe(7);
     expect(resolveTheme('academic_islamic').fonts.arabicBody).toBe('Traditional Arabic');
+    expect(resolveTheme('bilingual_tech').fonts.arabicBody).toBe('Dubai');
+    expect(resolveTheme('malzama_modern').colors.primary).toBe('312E81');
 
     const academicPlan = planDocumentFromBrief('أريد بحث أكاديمي محكم في الفقه المقارن مع حواشي');
     expect(academicPlan.matchedArchetype.id).toBe('academic_research');
     expect(academicPlan.matchedArchetype.confidenceScore).toBeGreaterThanOrEqual(0.75);
+    expect(academicPlan.bespokeDesignDirector.recommendedCoverLayout).toBe('academic_crest');
+    expect(academicPlan.bespokeDesignDirector.nanoBananaArtDirection.recommended).toBe(true);
+
+    const malzamaPlan = planDocumentFromBrief('ملزمة محاضرة جامعية عن وكلاء الذكاء الاصطناعي للمراجعة قبل الامتحان');
+    expect(malzamaPlan.matchedArchetype.id).toBe('study_malzama');
+    expect(malzamaPlan.bespokeDesignDirector.recommendedCoverLayout).toBe('malzama_modern');
+    expect(malzamaPlan.bespokeDesignDirector.detectedDomain).toBe('ai_software');
+
+    const letterPlan = planDocumentFromBrief('خطاب رسمي إلى معالي الوزير بشأن اعتماد المبادرة');
+    expect(letterPlan.matchedArchetype.id).toBe('official_letter');
+    expect(letterPlan.bespokeDesignDirector.nanoBananaArtDirection.recommended).toBe(false);
 
     const unknownPlan = planDocumentFromBrief('xyz random brief');
     expect(unknownPlan.matchedArchetype.confidenceScore).toBeLessThan(0.5);

@@ -1,4 +1,5 @@
 import type { PageSizeKey } from '../config/index.js';
+import { sanitizeHexColor } from './typography.js';
 
 export type ThemeId =
   | 'editorial_classic'
@@ -6,7 +7,18 @@ export type ThemeId =
   | 'modern_executive'
   | 'royal_diwani'
   | 'legal_formal'
-  | 'bilingual_tech';
+  | 'bilingual_tech'
+  | 'malzama_modern';
+
+export interface PaletteOverride {
+  primary?: string;
+  accent?: string;
+  textBody?: string;
+  textMuted?: string;
+  surfaceLight?: string;
+  surfaceVerse?: string;
+  borderSubtle?: string;
+}
 
 export interface PageDesignTheme {
   id: ThemeId;
@@ -241,32 +253,32 @@ export const DESIGN_THEMES: Record<ThemeId, PageDesignTheme> = {
     },
     scalePt: {
       coverTitle: 26,
-      coverSubtitle: 16,
-      h1: 19,
-      h2: 16,
-      h3: 14.5,
-      h4: 14,
-      body: 14.5,
-      tableHeader: 13.5,
-      tableCell: 13,
-      caption: 11,
-      footnote: 11,
-      headerFooter: 10.5,
+      coverSubtitle: 15,
+      h1: 18,
+      h2: 15,
+      h3: 13.5,
+      h4: 13,
+      body: 13.5,
+      tableHeader: 12.5,
+      tableCell: 12,
+      caption: 10.5,
+      footnote: 10.5,
+      headerFooter: 10,
     },
     rhythm: {
-      lineSpacingMultiplier: 1.25,
+      lineSpacingMultiplier: 1.2,
       paragraphSpaceBeforePt: 0,
-      paragraphSpaceAfterPt: 6,
-      headingSpaceBeforePt: 12,
-      headingSpaceAfterPt: 5,
+      paragraphSpaceAfterPt: 4.5,
+      headingSpaceBeforePt: 10,
+      headingSpaceAfterPt: 4,
       firstLineIndentCm: 0,
     },
     page: {
       defaultSize: 'A4',
-      marginTopCm: 2.54,
-      marginBottomCm: 2.54,
-      marginLeftCm: 2.54,
-      marginRightCm: 2.54,
+      marginTopCm: 2.0,
+      marginBottomCm: 2.0,
+      marginLeftCm: 2.2,
+      marginRightCm: 2.2,
       pageBorderStyle: 'institutional',
     },
   },
@@ -326,10 +338,10 @@ export const DESIGN_THEMES: Record<ThemeId, PageDesignTheme> = {
     id: 'bilingual_tech',
     nameAr: 'التقني ثنائي اللغة (عربي / إنجليزي)',
     nameEn: 'Bilingual Technical & Architecture',
-    description: 'Harmonized Arabic + English specification style using IBM Plex Sans Arabic / Segoe UI with balanced optical x-height and clear code/callout blocks.',
+    description: 'Harmonized Arabic + English specification style using Cairo/Dubai + Segoe UI (installed-safe across Windows/Office) with balanced optical weight and clear code/callout blocks.',
     fonts: {
-      arabicHeading: 'IBM Plex Sans Arabic',
-      arabicBody: 'IBM Plex Sans Arabic',
+      arabicHeading: 'Cairo',
+      arabicBody: 'Dubai',
       latinHeading: 'Segoe UI',
       latinBody: 'Segoe UI',
       monospace: 'Cascadia Mono',
@@ -374,13 +386,82 @@ export const DESIGN_THEMES: Record<ThemeId, PageDesignTheme> = {
       pageBorderStyle: 'none',
     },
   },
+  malzama_modern: {
+    id: 'malzama_modern',
+    nameAr: 'الملازم الجامعية والملخصات الدراسية',
+    nameEn: 'Modern University Study Guide (Malzama)',
+    description: 'Scannable, vibrant university lecture handout aesthetic pairing Cairo headings + Dubai body + Segoe UI Latin with indigo/teal accents and structured study callouts.',
+    fonts: {
+      arabicHeading: 'Cairo',
+      arabicBody: 'Dubai',
+      latinHeading: 'Segoe UI',
+      latinBody: 'Segoe UI',
+      monospace: 'Cascadia Mono',
+    },
+    colors: {
+      primary: '312E81',
+      accent: '0D9488',
+      textBody: '1E293B',
+      textMuted: '475569',
+      surfaceLight: 'EEF2FF',
+      surfaceVerse: 'FFFBEB',
+      borderSubtle: 'CBD5E1',
+    },
+    scalePt: {
+      coverTitle: 26,
+      coverSubtitle: 13.5,
+      h1: 17.5,
+      h2: 14.5,
+      h3: 12.5,
+      h4: 11.5,
+      body: 11.5,
+      tableHeader: 11,
+      tableCell: 10.5,
+      caption: 9.5,
+      footnote: 9.5,
+      headerFooter: 9,
+    },
+    rhythm: {
+      lineSpacingMultiplier: 1.3,
+      paragraphSpaceBeforePt: 0,
+      paragraphSpaceAfterPt: 6,
+      headingSpaceBeforePt: 13,
+      headingSpaceAfterPt: 5,
+      firstLineIndentCm: 0,
+    },
+    page: {
+      defaultSize: 'A4',
+      marginTopCm: 2.0,
+      marginBottomCm: 2.0,
+      marginLeftCm: 2.0,
+      marginRightCm: 2.0,
+      pageBorderStyle: 'none',
+    },
+  },
 };
 
-export function resolveTheme(themeId?: string): PageDesignTheme {
-  if (themeId && themeId in DESIGN_THEMES) {
-    return DESIGN_THEMES[themeId as ThemeId];
-  }
-  return DESIGN_THEMES.editorial_classic;
+export function applyPaletteOverride(theme: PageDesignTheme, override?: PaletteOverride): PageDesignTheme {
+  if (!override) return theme;
+  return {
+    ...theme,
+    colors: {
+      primary: override.primary ? sanitizeHexColor(override.primary, theme.colors.primary) : theme.colors.primary,
+      accent: override.accent ? sanitizeHexColor(override.accent, theme.colors.accent) : theme.colors.accent,
+      textBody: override.textBody ? sanitizeHexColor(override.textBody, theme.colors.textBody) : theme.colors.textBody,
+      textMuted: override.textMuted ? sanitizeHexColor(override.textMuted, theme.colors.textMuted) : theme.colors.textMuted,
+      surfaceLight: override.surfaceLight ? sanitizeHexColor(override.surfaceLight, theme.colors.surfaceLight) : theme.colors.surfaceLight,
+      surfaceVerse: override.surfaceVerse ? sanitizeHexColor(override.surfaceVerse, theme.colors.surfaceVerse) : theme.colors.surfaceVerse,
+      borderSubtle: override.borderSubtle ? sanitizeHexColor(override.borderSubtle, theme.colors.borderSubtle) : theme.colors.borderSubtle,
+    },
+  };
+}
+
+export function resolveTheme(themeId?: string, override?: PaletteOverride): PageDesignTheme {
+  const base =
+    themeId && themeId in DESIGN_THEMES
+      ? DESIGN_THEMES[themeId as ThemeId]
+      : DESIGN_THEMES.editorial_classic;
+  return applyPaletteOverride(base, override);
 }
 
 export function listThemes(): PageDesignTheme[] {

@@ -14,12 +14,13 @@ const EXPECTED_TOOL_ORDER = [
   // Stage 2: Create & Compose
   'word_create_document',
   'word_compose_document',
-  // Stage 3: Author In-Place
+  // Stage 3: Author In-Place & Python Visual Studio
   'word_append_content',
   'word_add_table',
   'word_add_image',
   'word_configure_chrome',
   'word_add_footnote',
+  'word_generate_visual',
   // Stage 4: Linguistics & Templates
   'word_repair_arabic_text',
   'word_find_replace',
@@ -47,7 +48,7 @@ describe('Contract: MCP Protocol Compliance, Resources, Prompts & dist/ Binary S
     await client?.close();
   });
 
-  it('exposes exactly 16 tools in strict 6-stage order with valid MCP ToolAnnotations (*Hint) & schemas', async () => {
+  it('exposes exactly 17 tools in strict 6-stage order with valid MCP ToolAnnotations (*Hint) & schemas', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(EXPECTED_TOOL_ORDER);
 

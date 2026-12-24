@@ -179,6 +179,14 @@ export class ArabicTextRepairEngine {
       const before = current;
       // Only wrap Latin sequences that are not already isolated
       current = current.replace(/(?<!\u2066)\b([A-Za-z][A-Za-z0-9._+-]*(?:\s+[A-Za-z0-9._+-]+){0,5})\b(?!\u2069)/g, `${LRI}$1${PDI}`);
+      // Prevent stray whitespace between parentheses/guillemets and BiDi isolate marks
+      current = current
+        .replace(/\([ \t]*\u2066[ \t]+/g, '(\u2066')
+        .replace(/[ \t]+\u2069[ \t]*\)/g, '\u2069)')
+        .replace(/«[ \t]*\u2066[ \t]+/g, '«\u2066')
+        .replace(/[ \t]+\u2069[ \t]*»/g, '\u2069»')
+        .replace(/([\u0600-\u06FF])\u2066/g, '$1 \u2066')
+        .replace(/\u2069([\u0600-\u06FF])/g, '\u2069 $1');
       if (current !== before) {
         applied.push('Injected Unicode BiDi isolates (LRI/PDI) around embedded Latin phrases');
       }

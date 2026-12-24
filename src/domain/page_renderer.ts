@@ -5,6 +5,7 @@ import { FileOperationError } from '../core/errors.js';
 import { Logger } from '../core/logger.js';
 import { inspectDocxFile, type DocumentInspectionReport } from '../ooxml/inspector.js';
 import { resolveSafeSubfolder, toFileUri } from '../security/workspace.js';
+import { findWorkingPython } from './python_runtime.js';
 
 export interface PageAuditOptions {
   outputFolderName?: string;
@@ -77,7 +78,12 @@ function findLibreOfficeBinary(): string | null {
 }
 
 function findPythonBinary(): string | null {
-  return commandExists('python3') || commandExists('python') || commandExists('py');
+  return (
+    findWorkingPython(['pymupdf']) ||
+    findWorkingPython(['fitz']) ||
+    findWorkingPython(['pypdfium2']) ||
+    findWorkingPython()
+  );
 }
 
 function exportDocxToPdfViaWordCom(docxPath: string, pdfPath: string): boolean {
@@ -157,7 +163,7 @@ import json, os, sys
 pdf_path, pages_dir, dpi = sys.argv[1], sys.argv[2], int(sys.argv[3])
 os.makedirs(pages_dir, exist_ok=True)
 
-def analyze_image(img_path):
+def analyze_image(img_path, page_index):
     try:
         from PIL import Image
         im = Image.open(img_path).convert("L")
@@ -166,7 +172,9 @@ def analyze_image(img_path):
         total = w * h
         non_white = sum(hist[:245])
         ink = round((non_white / total) * 100.0, 2) if total > 0 else 0.0
-        return w, h, ink, (ink < 0.8)
+        # Trailing pages under 2.2% ink are flagged as stub/overflow pages (e.g. lonely signature spill)
+        threshold = 0.8 if page_index == 0 else 2.2
+        return w, h, ink, (ink < threshold)
     except Exception:
         return 0, 0, -1.0, False
 
@@ -185,7 +193,7 @@ try:
         out_path = os.path.join(pages_dir, f"page_{i+1:02d}.png")
         pix = page.get_pixmap(matrix=mat, alpha=False)
         pix.save(out_path)
-        w, h, ink, near_blank = analyze_image(out_path)
+        w, h, ink, near_blank = analyze_image(out_path, i)
         pages.append({
             "pageNumber": i + 1,
             "imagePath": out_path,
@@ -207,7 +215,7 @@ except Exception:
             pil_img = bitmap.to_pil()
             out_path = os.path.join(pages_dir, f"page_{i+1:02d}.png")
             pil_img.save(out_path, "PNG")
-            w, h, ink, near_blank = analyze_image(out_path)
+            w, h, ink, near_blank = analyze_image(out_path, i)
             pages.append({
                 "pageNumber": i + 1,
                 "imagePath": out_path,
@@ -363,7 +371,7 @@ export function buildRealDiagnostics(
     penalty += nearBlankTrailingPages * 10;
     issues.push({
       severity: 'warning',
-      message: `${nearBlankTrailingPages} near-blank trailing page(s) detected in rendered output (ink coverage < 0.8%). Tighten margins or spacing so final lines don't spill onto a lonely page.`,
+      message: `${nearBlankTrailingPages} near-blank/stub trailing page(s) detected in rendered output (ink coverage < 2.2%). Tighten margins or spacing so final lines or signature blocks don't spill onto a lonely page.`,
       fixTool: 'word_configure_chrome',
     });
     recommendations.push('Inspect the final rendered page PNG in Pages/ and reduce paragraph spacing slightly to eliminate trailing overflow.');
